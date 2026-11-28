@@ -149,7 +149,7 @@ backend = "cargo:wasm-pack"
 specifiers = ["latest"]
 
 [[tools."cargo:wasmi_cli"]]
-version = "2.0.3"
+version = "2.0.4"
 backend = "cargo:wasmi_cli"
 specifiers = ["latest"]
 
