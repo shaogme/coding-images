@@ -33,21 +33,21 @@ url = "https://github.com/anthropics/claude-code/releases/download/v2.1.332/clau
 url_api = "https://api.github.com/repos/anthropics/claude-code/releases/assets/789036647"
 
 [[tools."aqua:google-antigravity/antigravity-cli"]]
-version = "1.5.19"
+version = "1.5.20"
 backend = "aqua:google-antigravity/antigravity-cli"
 specifiers = ["latest"]
 
 [tools."aqua:google-antigravity/antigravity-cli"."platforms.linux-arm64"]
-checksum = "sha256:aa316ff45b0d40b49ed83d29e3865857fca0c125f350fbb9d3c1cb9a640b49c4"
+checksum = "sha256:561694715657ff8d3e790fd723de0a5e8be624e95f8b839f171cbafdf334ab9b"
 checksum_source = "mise-versions"
-url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.19/agy_cli_linux_arm64.tar.gz"
-url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/803759301"
+url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.20/agy_cli_linux_arm64.tar.gz"
+url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/806921580"
 
 [tools."aqua:google-antigravity/antigravity-cli"."platforms.linux-x64"]
-checksum = "sha256:971a4aa707fb0886d4e1df5f1f50bad7b01aa492d0b1f13df4ea7402e96dae90"
+checksum = "sha256:7a29d559fed896471a846e067023eee84e4bed60654f1dd0c9e00f70671565eb"
 checksum_source = "mise-versions"
-url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.19/agy_cli_linux_x64.tar.gz"
-url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/803759303"
+url = "https://github.com/google-antigravity/antigravity-cli/releases/download/1.5.20/agy_cli_linux_x64.tar.gz"
+url_api = "https://api.github.com/repos/google-antigravity/antigravity-cli/releases/assets/806921578"
 
 [[tools."aqua:jetify-com/devbox"]]
 version = "0.23.0"
@@ -104,7 +104,7 @@ backend = "cargo:cargo-edit"
 specifiers = ["latest"]
 
 [[tools."cargo:cargo-expand"]]
-version = "1.0.127"
+version = "1.0.128"
 backend = "cargo:cargo-expand"
 specifiers = ["latest"]
 
@@ -255,7 +255,7 @@ specifiers = ["stable"]
 components = "rust-src"
 
 [[tools.rust]]
-version = "nightly-2026-11-26"
+version = "nightly-2026-11-28"
 backend = "core:rust"
 specifiers = ["nightly"]
 
