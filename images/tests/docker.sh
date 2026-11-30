@@ -40,15 +40,22 @@ command -v docker >/dev/null
 command -v bash >/dev/null
 
 docker_run() {
-    local args=()
-    docker run "${args[@]}" "$@"
+    docker run --pull=never "$@"
 }
 
-echo "==> building ${image} and its local ancestors"
-(
-    cd "$repo_root"
-    REPO_PREFIX="$repo_prefix" "$repo_root/scripts/build_local.sh" "$target"
-)
+if [[ "${REUSE_IMAGE:-0}" == 1 ]]; then
+    echo "==> reusing local image ${image}"
+    docker image inspect "$image" >/dev/null 2>&1 || {
+        echo "local image not found: ${image}; build it with scripts/build_local.sh ${target}" >&2
+        exit 1
+    }
+else
+    echo "==> building ${image} and its local ancestors"
+    (
+        cd "$repo_root"
+        REPO_PREFIX="$repo_prefix" "$repo_root/scripts/build_local.sh" "$target"
+    )
+fi
 
 echo "==> checking Docker metadata"
 entrypoint="$(docker image inspect --format '{{json .Config.Entrypoint}}' "$image")"

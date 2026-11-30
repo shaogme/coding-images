@@ -82,7 +82,14 @@ jobs:
           docker system prune --all --force --volumes
           df -h /
 
-      - name: Run build, deployment, and usability test
+      - name: Build image and its local ancestors
+        env:
+          TARGET: ${{ matrix.target }}
+        run: ./scripts/build_local.sh "$TARGET"
+
+      - name: Run deployment and usability test
+        env:
+          REUSE_IMAGE: "1"
         run: ${{ matrix.test }}
 
   ci-success:

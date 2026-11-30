@@ -19,9 +19,10 @@ RUN set -eu; \
     }; \
     cargo_binstall="$(command -v cargo-binstall)"; \
     nix profile add nixpkgs#zig; \
+    export BINSTALL_NO_CONFIRM=true BINSTALL_DISABLE_TELEMETRY=true; \
     jq -r '.tools | to_entries[] | select(.key == "cross" or .key == "cargo-zigbuild") | [.value.crate, .value.version] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
     while IFS="$(printf '\t')" read -r crate version; do \
-        "$cargo_binstall" --strategies crate-meta-data,quick-install --root /usr/local "$crate@$version"; \
+        "$cargo_binstall" --strategies crate-meta-data,quick-install --root /usr/local "$crate@$version" </dev/null; \
     done; \
     jq -r '.tools | to_entries[] | select(.key == "cross" or .key == "cargo-zigbuild") | [.key, .value.version, (.value.commands | join(","))] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
     while IFS="$(printf '\t')" read -r name version commands; do \
