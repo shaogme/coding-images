@@ -183,6 +183,8 @@ def main() -> None:
         tool_commands = tool.get("commands")
         if not isinstance(tool_commands, list) or not tool_commands:
             fail(f"{name} must declare at least one installed command")
+        if name == "cargo-show-asm" and tool_commands != ["cargo-asm"]:
+            fail("cargo-show-asm must declare its installed cargo-asm executable")
         for command in tool_commands:
             if command in commands:
                 fail(f"duplicate command name: {command}")
