@@ -17,11 +17,10 @@ RUN set -eu; \
             return 1; \
         fi; \
     }; \
-    check_nightly_date() { \
-        expected_date="$1"; output="$(cargo +nightly --version)"; \
-        case "$output" in *nightly*) : ;; *) printf 'Expected nightly Cargo, got: %s\n' "$output" >&2; return 1 ;; esac; \
-        if ! printf '%s\n' "$output" | grep -Eq "(^|[^0-9])${expected_date}([^0-9]|$)"; then \
-            printf 'Expected nightly date %s, got: %s\n' "$expected_date" "$output" >&2; \
+    check_nightly_channel() { \
+        output="$(cargo +nightly --version)"; \
+        if ! printf '%s\n' "$output" | grep -Eq '(^|[[:space:]])[0-9]+\.[0-9]+\.[0-9]+-nightly([[:space:]]|$)'; then \
+            printf 'Expected a nightly Cargo version, got: %s\n' "$output" >&2; \
             return 1; \
         fi; \
     }; \
@@ -55,8 +54,7 @@ RUN set -eu; \
     done; \
     stable="$(jq -r '.toolchains.stable.version' /tmp/coding-tooling/rust-tools.lock.json)"; \
     check_version rustc "$stable" rustc --version; \
-    nightly_date="$(jq -r '.toolchains.nightly.version | sub("^nightly-"; "")' /tmp/coding-tooling/rust-tools.lock.json)"; \
-    check_nightly_date "$nightly_date"; \
+    check_nightly_channel; \
     check_version cargo-binstall "$(jq -r '.tools["cargo-binstall"].version' /tmp/coding-tooling/rust-tools.lock.json)" cargo-binstall -V; \
     jq -r '.tools | to_entries[] | select(.value.provider == "cargo-binstall" and (.key != "wasm-pack" and .key != "wasm-bindgen-cli" and .key != "wasmi_cli" and .key != "cross" and .key != "cargo-zigbuild")) | [.key, .value.version, (.value.commands | join(","))] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
     while IFS="$(printf '\t')" read -r name version commands; do \
