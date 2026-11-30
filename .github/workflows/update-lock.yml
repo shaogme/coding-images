@@ -1,0 +1,54 @@
+name: Update Rust Tool Locks
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: update-rust-tool-locks
+  cancel-in-progress: false
+
+jobs:
+  update-lock:
+    name: Refresh Rust versions, artifacts, and npins sources
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
+
+      - name: Update the shared Rust lock
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: nix-shell -p npins --run 'python3 scripts/update_rust_tools_lock.py'
+
+      - name: Validate lock and source pins
+        run: |
+          python3 scripts/check_rust_tools_lock.py
+          nix-shell -p npins --run 'npins -d images/rust/npins verify'
+          git diff --check
+
+      - name: Open lock update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.PAT }}
+          branch: automation/update-rust-tool-locks
+          delete-branch: true
+          commit-message: "chore: update Rust tool locks"
+          title: "chore: update Rust tool locks"
+          body: |
+            Automated refresh of the shared Rust tool lock.
+
+            This updates exact tool versions, official prebuilt artifact URLs and checksums, and matching npins source revisions. Image CI verifies the locked binaries on amd64 and arm64.
+          labels: dependencies

@@ -59,7 +59,6 @@ entrypoint="$(docker image inspect --format '{{json .Config.Entrypoint}}' "$imag
 
 docker_run --rm --entrypoint /bin/sh "$image" -c '
     test ! -e /bin/entrypoint.sh
-    test ! -e /usr/local/bin/mise-entrypoint.sh
     test -x /usr/bin/container-init
     test -x /usr/bin/dev-env
     test "$PWD" = /workspace
@@ -84,6 +83,21 @@ tool_output="$(docker_run --rm \
 }
 grep -F "$required_command" <<<"$tool_output"
 
+if [[ "$target" == common ]]; then
+    echo "==> checking common Nix profile tools and excluded CLIs"
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
+        for tool in python node pnpm yarn jq rg gh; do
+            command -v "$tool" >/dev/null || exit 1
+        done
+        for tool in codex claude opencode agy devbox mise rustc rustup npins; do
+            if command -v "$tool" >/dev/null 2>&1; then
+                echo "unexpected preinstalled command: $tool" >&2
+                exit 1
+            fi
+        done
+    '
+fi
+
 echo "==> checking the resolved environment and bootstrap plan"
 plan="$(docker_run --rm --entrypoint /usr/bin/container-init "$image" plan --json)"
 grep -Fq '"actions"' <<<"$plan"
@@ -99,7 +113,14 @@ if [[ "$target" == rust-common ]]; then
         exit 1
     fi
     grep -Fq '"CARGO_TARGET_DIR"' <<<"$environment"
+    grep -Fq '"CARGO_HOME":"/data/cargo"' <<<"$environment"
     grep -Fq '"SCCACHE_DIR"' <<<"$environment"
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
+        cargo +nightly --version | grep -i nightly
+        for tool in cargo-binstall sccache cargo-expand cargo-nextest cargo-deny; do
+            command -v "$tool" >/dev/null || exit 1
+        done
+    '
 
     echo "==> checking Compose-compatible sccache disable inputs"
     disabled_environment="$(docker_run --rm \
@@ -133,6 +154,22 @@ if [[ "$target" == rust-common ]]; then
     grep -Fq '"SCCACHE_DIR":"/tmp/sccache"' <<<"$overridden_environment"
 fi
 
+if [[ "$target" == rust-wasm ]]; then
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
+        target_libdir="$(rustc --print target-libdir --target wasm32-unknown-unknown)"
+        test -d "$target_libdir"
+        for tool in wasm-pack wasm-bindgen wasm-bindgen-test-runner wasmi; do
+            command -v "$tool" >/dev/null || exit 1
+        done
+    '
+fi
+
+if [[ "$target" == rust-cross || "$target" == qemu-rust-cross ]]; then
+    cross_environment="$environment"
+    grep -Fq '"CROSS_CONTAINER_ENGINE":"podman"' <<<"$cross_environment"
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c 'command -v cross cargo-zigbuild zig >/dev/null'
+fi
+
 echo "==> checking non-root identity handoff"
 docker_run --rm "$image" /bin/sh -c '
     test "$HOME" = /home/dev
@@ -148,8 +185,6 @@ docker_run --rm "$image" /bin/sh -c '
     done
     test "$(readlink /home/dev/.codex)" = /data/coding-config/codex
     test "$(readlink /home/dev/.config/opencode)" = /data/coding-config/opencode
-    test "$(readlink /home/dev/.cargo/registry)" = /data/cargo/registry
-    test "$(readlink /home/dev/.cargo/git)" = /data/cargo/git
 '
 
 echo "==> checking root identity handoff"
@@ -167,8 +202,6 @@ docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
     done
     test "$(readlink /root/.codex)" = /data/coding-config/codex
     test "$(readlink /root/.config/opencode)" = /data/coding-config/opencode
-    test "$(readlink /root/.cargo/registry)" = /data/cargo/registry
-    test "$(readlink /root/.cargo/git)" = /data/cargo/git
 '
 
 echo "==> checking deployment and docker exec"

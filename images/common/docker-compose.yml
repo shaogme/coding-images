@@ -2,7 +2,6 @@
 x-app-base: &app-base
   image: ghcr.io/shaogme/coding-images/common:latest
   environment:
-    - DEVBOX_AUTO_INIT=${DEVBOX_AUTO_INIT:-0} # Auto-initialize devbox.json if not present
     - HOST_UID # Set HOST_UID=host_uid[:host_gid] explicitly; otherwise infer the mounted workspace owner
   cap_add:
     - SYS_ADMIN
@@ -16,14 +15,11 @@ services:
     volumes:
       # Mount host source code
       - .:/workspace
-      # Persist devbox data
-      - devbox-data:/data/devbox
       # Persist cache
       - cache:/data/cache
       # Persist unified AI credentials and tool configurations
       - coding-config:/data/coding-config
 
 volumes:
-  devbox-data:
   coding-config:
   cache:

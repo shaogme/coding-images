@@ -1,0 +1,265 @@
+{
+  "schemaVersion": 1,
+  "toolchains": {
+    "stable": {
+      "version": "1.100.1",
+      "components": [
+        "clippy",
+        "rust-src",
+        "rustfmt"
+      ],
+      "targets": [
+        "wasm32-unknown-unknown"
+      ],
+      "sourcePin": "rust-overlay",
+      "sourceRevision": "b444040d9bdb292abbd223922d24d57f7ee8b7cd"
+    },
+    "nightly": {
+      "version": "nightly-2026-11-29",
+      "components": [
+        "clippy",
+        "miri",
+        "rust-src",
+        "rustfmt"
+      ],
+      "targets": [
+        "wasm32-unknown-unknown"
+      ],
+      "sourcePin": "rust-overlay",
+      "sourceRevision": "b444040d9bdb292abbd223922d24d57f7ee8b7cd"
+    }
+  },
+  "tools": {
+    "cargo-binstall": {
+      "version": "1.29.0",
+      "provider": "nix-source",
+      "sourcePin": "cargo-binstall",
+      "sourceRef": "v1.29.0",
+      "sourceRevision": "4d49f1d1ac88532b821c23d8f99c7ead3753d536",
+      "package": "cargo-binstall",
+      "commands": [
+        "cargo-binstall"
+      ],
+      "repository": "cargo-bins/cargo-binstall"
+    },
+    "sccache": {
+      "version": "0.20.1",
+      "provider": "nix-source",
+      "sourcePin": "sccache",
+      "sourceRef": "v0.20.1",
+      "sourceRevision": "a6c7438eacbaef1c16338ed337b5ff3b73639fc3",
+      "package": "sccache",
+      "commands": [
+        "sccache"
+      ],
+      "repository": "mozilla/sccache"
+    },
+    "cargo-deny": {
+      "version": "0.22.2",
+      "provider": "cargo-binstall",
+      "crate": "cargo-deny",
+      "commands": [
+        "cargo-deny"
+      ]
+    },
+    "cargo-nextest": {
+      "version": "0.9.152",
+      "provider": "cargo-binstall",
+      "crate": "cargo-nextest",
+      "commands": [
+        "cargo-nextest"
+      ]
+    },
+    "cargo-edit": {
+      "version": "0.13.14",
+      "provider": "cargo-binstall",
+      "crate": "cargo-edit",
+      "commands": [
+        "cargo-add",
+        "cargo-rm",
+        "cargo-upgrade"
+      ]
+    },
+    "cargo-sweep": {
+      "version": "0.8.0",
+      "provider": "cargo-binstall",
+      "crate": "cargo-sweep",
+      "commands": [
+        "cargo-sweep"
+      ]
+    },
+    "cargo-geiger": {
+      "version": "0.14.0",
+      "provider": "cargo-binstall",
+      "crate": "cargo-geiger",
+      "commands": [
+        "cargo-geiger"
+      ]
+    },
+    "cargo-audit": {
+      "version": "0.23.0",
+      "provider": "cargo-binstall",
+      "crate": "cargo-audit",
+      "commands": [
+        "cargo-audit"
+      ]
+    },
+    "flamegraph": {
+      "version": "0.6.15",
+      "provider": "cargo-binstall",
+      "crate": "flamegraph",
+      "commands": [
+        "flamegraph"
+      ]
+    },
+    "samply": {
+      "version": "0.13.1",
+      "provider": "cargo-binstall",
+      "crate": "samply",
+      "commands": [
+        "samply"
+      ]
+    },
+    "cargo-show-asm": {
+      "version": "0.2.65",
+      "provider": "cargo-binstall",
+      "crate": "cargo-show-asm",
+      "commands": [
+        "cargo-show-asm"
+      ]
+    },
+    "cargo-expand": {
+      "version": "1.0.128",
+      "provider": "cargo-binstall",
+      "crate": "cargo-expand",
+      "commands": [
+        "cargo-expand"
+      ]
+    },
+    "cargo-bloat": {
+      "version": "0.12.1",
+      "provider": "cargo-binstall",
+      "crate": "cargo-bloat",
+      "commands": [
+        "cargo-bloat"
+      ]
+    },
+    "wasm-pack": {
+      "version": "0.15.1",
+      "provider": "github-release",
+      "repository": "rustwasm/wasm-pack",
+      "releaseTag": "v0.15.1",
+      "commands": [
+        "wasm-pack"
+      ],
+      "artifacts": {
+        "linux-amd64": {
+          "asset": "wasm-pack-{tag}-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/rustwasm/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "410101009739b9d01c7d5affaaad6e9c9a24b4cba6791a4805db8e89b9bf7af2",
+          "archive": "tar.gz",
+          "binaries": [
+            "wasm-pack"
+          ]
+        },
+        "linux-arm64": {
+          "asset": "wasm-pack-{tag}-aarch64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/rustwasm/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "7004853c7925ae1984033b5f25866ec604bbc921ef956d5e6c5595bc5af6d30c",
+          "archive": "tar.gz",
+          "binaries": [
+            "wasm-pack"
+          ]
+        }
+      },
+      "artifactRepository": "rustwasm/wasm-pack"
+    },
+    "wasm-bindgen-cli": {
+      "version": "0.2.130",
+      "provider": "github-release",
+      "repository": "wasm-bindgen/wasm-bindgen",
+      "releaseTag": "0.2.130",
+      "commands": [
+        "wasm-bindgen",
+        "wasm-bindgen-test-runner"
+      ],
+      "artifacts": {
+        "linux-amd64": {
+          "asset": "wasm-bindgen-{version}-x86_64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f",
+          "archive": "tar.gz",
+          "binaries": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner"
+          ]
+        },
+        "linux-arm64": {
+          "asset": "wasm-bindgen-{version}-aarch64-unknown-linux-musl.tar.gz",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d",
+          "archive": "tar.gz",
+          "binaries": [
+            "wasm-bindgen",
+            "wasm-bindgen-test-runner"
+          ]
+        }
+      },
+      "artifactRepository": "wasm-bindgen/wasm-bindgen"
+    },
+    "wasmi_cli": {
+      "version": "2.0.4",
+      "provider": "github-release",
+      "repository": "wasmi-labs/wasmi",
+      "releaseTag": "v2.0.4",
+      "commands": [
+        "wasmi"
+      ],
+      "artifacts": {
+        "linux-amd64": {
+          "asset": "wasmi-v{version}-x86_64-musl-full.tar.xz",
+          "url": "https://github.com/wasmi-labs/wasmi/releases/download/v2.0.4/wasmi-v2.0.4-x86_64-musl-full.tar.xz",
+          "sha256": "90d9485057373a533f25b3736f7f54faadbc2a8bc2a514e267de4e0f73cd9e38",
+          "archive": "tar.xz",
+          "binaries": [
+            "wasmi"
+          ]
+        },
+        "linux-arm64": {
+          "asset": "wasmi-v{version}-aarch64-musl-full.tar.xz",
+          "url": "https://github.com/wasmi-labs/wasmi/releases/download/v2.0.4/wasmi-v2.0.4-aarch64-musl-full.tar.xz",
+          "sha256": "d8bf0515d5a7d4e234a09cab28d7c0ca6710db269f2e07f7d703e31b0ed1999a",
+          "archive": "tar.xz",
+          "binaries": [
+            "wasmi"
+          ]
+        }
+      },
+      "artifactRepository": "wasmi-labs/wasmi"
+    },
+    "cross": {
+      "version": "0.2.5",
+      "provider": "cargo-binstall-binary",
+      "crate": "cross",
+      "strategies": [
+        "crate-meta-data",
+        "quick-install"
+      ],
+      "commands": [
+        "cross"
+      ]
+    },
+    "cargo-zigbuild": {
+      "version": "0.24.1",
+      "provider": "cargo-binstall-binary",
+      "crate": "cargo-zigbuild",
+      "strategies": [
+        "crate-meta-data",
+        "quick-install"
+      ],
+      "commands": [
+        "cargo-zigbuild"
+      ]
+    }
+  }
+}

@@ -16,19 +16,7 @@ on:
         required: true
         type: string
       runtime_parent:
-        description: Runtime parent image name or upstream mise image
-        required: true
-        type: string
-      builder_parent_tag:
-        description: Local architecture-tagged builder parent name
-        required: true
-        type: string
-      builder_artifact_parent:
-        description: Image whose builder archive should be downloaded
-        required: true
-        type: string
-      builder_mode:
-        description: mise or passthrough
+        description: Runtime parent image name or base sentinel
         required: true
         type: string
       build_args:
@@ -49,7 +37,7 @@ on:
       ancestors:
         description: Runtime ancestors for BuildKit cache imports
         required: false
-        default: '["global"]'
+        default: '["base"]'
         type: string
 
 jobs:
@@ -73,12 +61,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@main
 
-      - name: Require Mise lockfile
-        if: inputs.builder_mode == 'mise'
+      - name: Validate the shared Rust tool lock
+        run: python3 scripts/check_rust_tools_lock.py
+
+      - name: Stage the shared Rust tooling build inputs
+        if: startsWith(inputs.image_name, 'rust-') || startsWith(inputs.image_name, 'qemu-rust-')
+        env:
+          CONTEXT: ${{ inputs.context }}
         run: |
           set -Eeuo pipefail
-          test -f "${{ inputs.context }}/.config/mise.toml"
-          test -s "${{ inputs.context }}/.config/mise.lock"
+          mkdir -p "$CONTEXT/.build-tooling/npins"
+          cp tooling/rust-tools.lock.json "$CONTEXT/.build-tooling/rust-tools.lock.json"
+          cp images/rust/tooling/rust.nix "$CONTEXT/.build-tooling/rust.nix"
+          cp images/rust/tooling/install-artifact.sh "$CONTEXT/.build-tooling/install-artifact.sh"
+          cp images/rust/npins/default.nix images/rust/npins/sources.json "$CONTEXT/.build-tooling/npins/"
 
       - name: Enable Docker containerd image store
         uses: docker/setup-docker-action@v4
@@ -101,7 +97,6 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
         with:
-          # The Docker driver resolves locally loaded parent images.
           driver: docker
 
       - name: Log in to GitHub Container Registry
@@ -112,26 +107,16 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Download parent runtime archive for push=false
-        if: ${{ !inputs.push && inputs.runtime_parent != 'mise' }}
+        if: ${{ !inputs.push && inputs.runtime_parent != 'base' }}
         uses: actions/download-artifact@main
         with:
           name: runtime-${{ inputs.runtime_parent }}-${{ matrix.arch }}
           path: /tmp/parent-runtime
 
-      - name: Download parent builder archive
-        if: inputs.builder_artifact_parent != 'mise-builder'
-        uses: actions/download-artifact@main
-        with:
-          name: builder-${{ inputs.builder_artifact_parent }}-${{ matrix.arch }}
-          path: /tmp/parent-builder
-
-      - name: Verify and load parent images
+      - name: Load the runtime parent image
         env:
           REPOSITORY: ${{ github.repository }}
-          IMAGE_NAME: ${{ inputs.image_name }}
           RUNTIME_PARENT: ${{ inputs.runtime_parent }}
-          BUILDER_ARTIFACT_PARENT: ${{ inputs.builder_artifact_parent }}
-          BUILDER_PARENT_TAG: ${{ inputs.builder_parent_tag }}
           NIXOS_DOCKERS_VERSION: ${{ inputs.nixos_dockers_version }}
           ARCH: ${{ matrix.arch }}
           PLATFORM: ${{ matrix.platform }}
@@ -141,42 +126,24 @@ jobs:
         run: |
           set -Eeuo pipefail
           REPO_LOWER=$(echo "$REPOSITORY" | tr '[:upper:]' '[:lower:]')
-          IMAGE_BASE="ghcr.io/${REPO_LOWER}"
-          TEMP_SUFFIX="ci-${RUN_ID}-${RUN_ATTEMPT}-${ARCH}"
-
-          load_archive() {
-            local archive="$1"
-            local checksum="${archive%.tar.gz}.sha256"
+          if [ "$RUNTIME_PARENT" = base ]; then
+            parent="ghcr.io/shaogme/nixos-dockers/base:${NIXOS_DOCKERS_VERSION}"
+            docker pull --platform "$PLATFORM" "$parent"
+            docker tag "$parent" "local/coding-images/base:${ARCH}"
+          elif [ "$PUSH" = true ]; then
+            parent="ghcr.io/${REPO_LOWER}/${RUNTIME_PARENT}:ci-${RUN_ID}-${RUN_ATTEMPT}-${ARCH}"
+            docker pull --platform "$PLATFORM" "$parent"
+            docker tag "$parent" "local/coding-images/${RUNTIME_PARENT}:${ARCH}"
+          else
+            archive="/tmp/parent-runtime/runtime-${RUNTIME_PARENT}-${ARCH}.tar.gz"
+            checksum="${archive%.tar.gz}.sha256"
             test -f "$archive" && test -f "$checksum"
             (cd "$(dirname "$archive")" && sha256sum -c "$(basename "$checksum")")
             gzip -dc "$archive" | docker load
             rm -f "$archive" "$checksum"
-          }
-
-          if [ "$RUNTIME_PARENT" = 'mise' ]; then
-            docker pull --platform "$PLATFORM" "ghcr.io/shaogme/nixos-dockers/mise:${NIXOS_DOCKERS_VERSION}"
-            docker tag "ghcr.io/shaogme/nixos-dockers/mise:${NIXOS_DOCKERS_VERSION}" "local/coding-images/mise:${ARCH}"
-          elif [ "$PUSH" = 'true' ]; then
-            docker pull --platform "$PLATFORM" "${IMAGE_BASE}/${RUNTIME_PARENT}:${TEMP_SUFFIX}"
-            docker tag "${IMAGE_BASE}/${RUNTIME_PARENT}:${TEMP_SUFFIX}" "local/coding-images/${RUNTIME_PARENT}:${ARCH}"
-          else
-            load_archive "/tmp/parent-runtime/runtime-${RUNTIME_PARENT}-${ARCH}.tar.gz"
           fi
 
-          if [ "$BUILDER_ARTIFACT_PARENT" = 'mise-builder' ]; then
-            docker pull --platform "$PLATFORM" "ghcr.io/shaogme/nixos-dockers/mise-builder:${NIXOS_DOCKERS_VERSION}"
-            docker tag "ghcr.io/shaogme/nixos-dockers/mise-builder:${NIXOS_DOCKERS_VERSION}" "local/coding-images/mise-builder:${ARCH}"
-          else
-            load_archive "/tmp/parent-builder/builder-${BUILDER_ARTIFACT_PARENT}-${ARCH}.tar.gz"
-            # Passthrough images reuse the nearest Mise builder artifact.
-            if [ "${BUILDER_ARTIFACT_PARENT}-builder" != "$BUILDER_PARENT_TAG" ]; then
-              docker tag "local/coding-images/${BUILDER_ARTIFACT_PARENT}-builder:${ARCH}" "local/coding-images/${BUILDER_PARENT_TAG}:${ARCH}"
-            fi
-          fi
-
-          df -h /
-
-      - name: Configure independent BuildKit caches
+      - name: Configure BuildKit runtime cache
         id: cache
         env:
           REPOSITORY: ${{ github.repository }}
@@ -188,19 +155,9 @@ jobs:
           IMAGE='${{ inputs.image_name }}'
           ARCH='${{ matrix.arch }}'
           {
-            echo 'builder_from<<EOF'
-            echo "type=gha,scope=builder-${IMAGE}-${ARCH}"
-            echo "type=registry,ref=${CACHE_REPO}:builder-${IMAGE}-${ARCH}"
-            echo 'EOF'
-            echo 'builder_to<<EOF'
-            echo "type=gha,mode=max,scope=builder-${IMAGE}-${ARCH}"
-            echo "type=registry,ref=${CACHE_REPO}:builder-${IMAGE}-${ARCH},mode=max,image-manifest=true"
-            echo 'EOF'
             echo 'runtime_from<<EOF'
             echo "type=gha,scope=runtime-${IMAGE}-${ARCH}"
             echo "type=registry,ref=${CACHE_REPO}:runtime-${IMAGE}-${ARCH}"
-            echo "type=gha,scope=builder-${IMAGE}-${ARCH}"
-            echo "type=registry,ref=${CACHE_REPO}:builder-${IMAGE}-${ARCH}"
             for ancestor in $(echo "$ANCESTORS" | jq -r '.[]? // empty'); do
               echo "type=gha,scope=runtime-${ancestor}-${ARCH}"
               echo "type=registry,ref=${CACHE_REPO}:runtime-${ancestor}-${ARCH}"
@@ -226,27 +183,6 @@ jobs:
           echo "tag=ghcr.io/${REPO_LOWER}/${IMAGE_NAME}:ci-${RUN_ID}-${RUN_ATTEMPT}-${ARCH}" >> "$GITHUB_OUTPUT"
           echo "arch_tag=ghcr.io/${REPO_LOWER}/${IMAGE_NAME}:${ARCH}" >> "$GITHUB_OUTPUT"
 
-      - name: Build builder archive
-        if: inputs.builder_mode == 'mise'
-        uses: docker/build-push-action@v6
-        with:
-          context: ${{ inputs.context }}
-          file: ${{ inputs.dockerfile }}
-          target: mise-builder
-          build-args: |
-            ${{ inputs.build_args }}
-            NIXOS_DOCKERS_VERSION=${{ inputs.nixos_dockers_version }}
-            RUNTIME_PARENT_IMAGE=local/coding-images/${{ inputs.runtime_parent }}:${{ matrix.arch }}
-            BUILDER_PARENT_IMAGE=local/coding-images/${{ inputs.builder_parent_tag }}:${{ matrix.arch }}
-          secrets: |
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
-          pull: false
-          platforms: ${{ matrix.platform }}
-          tags: local/coding-images/${{ inputs.image_name }}-builder:${{ matrix.arch }}
-          outputs: type=docker,dest=/tmp/builder-${{ inputs.image_name }}-${{ matrix.arch }}.tar
-          cache-from: ${{ steps.cache.outputs.builder_from }}
-          cache-to: ${{ steps.cache.outputs.builder_to }}
-
       - name: Build and push runtime architecture image
         if: inputs.push
         uses: docker/build-push-action@v6
@@ -258,9 +194,6 @@ jobs:
             ${{ inputs.build_args }}
             NIXOS_DOCKERS_VERSION=${{ inputs.nixos_dockers_version }}
             RUNTIME_PARENT_IMAGE=local/coding-images/${{ inputs.runtime_parent }}:${{ matrix.arch }}
-            BUILDER_PARENT_IMAGE=local/coding-images/${{ inputs.builder_parent_tag }}:${{ matrix.arch }}
-          secrets: |
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
           pull: false
           platforms: ${{ matrix.platform }}
           tags: |
@@ -281,9 +214,6 @@ jobs:
             ${{ inputs.build_args }}
             NIXOS_DOCKERS_VERSION=${{ inputs.nixos_dockers_version }}
             RUNTIME_PARENT_IMAGE=local/coding-images/${{ inputs.runtime_parent }}:${{ matrix.arch }}
-            BUILDER_PARENT_IMAGE=local/coding-images/${{ inputs.builder_parent_tag }}:${{ matrix.arch }}
-          secrets: |
-            GITHUB_TOKEN=${{ secrets.GITHUB_TOKEN }}
           pull: false
           platforms: ${{ matrix.platform }}
           tags: local/coding-images/${{ inputs.image_name }}:${{ matrix.arch }}
@@ -291,17 +221,12 @@ jobs:
           cache-from: ${{ steps.cache.outputs.runtime_from }}
           cache-to: ${{ steps.cache.outputs.runtime_to }}
 
-      - name: Compress and checksum archives
+      - name: Compress and checksum runtime archive
+        if: ${{ !inputs.push }}
         run: |
           set -Eeuo pipefail
-          if [ '${{ inputs.builder_mode }}' = 'mise' ]; then
-            gzip -1 "/tmp/builder-${{ inputs.image_name }}-${{ matrix.arch }}.tar"
-            (cd /tmp && sha256sum "builder-${{ inputs.image_name }}-${{ matrix.arch }}.tar.gz") > "/tmp/builder-${{ inputs.image_name }}-${{ matrix.arch }}.sha256"
-          fi
-          if [ '${{ inputs.push }}' = 'false' ]; then
-            gzip -1 "/tmp/runtime-${{ inputs.image_name }}-${{ matrix.arch }}.tar"
-            (cd /tmp && sha256sum "runtime-${{ inputs.image_name }}-${{ matrix.arch }}.tar.gz") > "/tmp/runtime-${{ inputs.image_name }}-${{ matrix.arch }}.sha256"
-          fi
+          gzip -1 "/tmp/runtime-${{ inputs.image_name }}-${{ matrix.arch }}.tar"
+          (cd /tmp && sha256sum "runtime-${{ inputs.image_name }}-${{ matrix.arch }}.tar.gz") > "/tmp/runtime-${{ inputs.image_name }}-${{ matrix.arch }}.sha256"
 
       - name: Upload runtime archive for push=false
         if: ${{ !inputs.push }}
@@ -315,14 +240,8 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-      - name: Upload builder archive
-        if: inputs.builder_mode == 'mise'
-        uses: actions/upload-artifact@main
-        with:
-          name: builder-${{ inputs.image_name }}-${{ matrix.arch }}
-          path: |
-            /tmp/builder-${{ inputs.image_name }}-${{ matrix.arch }}.tar.gz
-            /tmp/builder-${{ inputs.image_name }}-${{ matrix.arch }}.sha256
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
+      - name: Remove temporary Rust build inputs
+        if: always() && (startsWith(inputs.image_name, 'rust-') || startsWith(inputs.image_name, 'qemu-rust-'))
+        env:
+          CONTEXT: ${{ inputs.context }}
+        run: python3 -c 'import shutil, sys; shutil.rmtree(sys.argv[1], ignore_errors=True)' "$CONTEXT/.build-tooling"

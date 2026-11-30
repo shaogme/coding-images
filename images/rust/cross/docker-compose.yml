@@ -32,7 +32,6 @@ x-podman-engine: &podman-engine
 x-app-base: &app-base
   image: ghcr.io/shaogme/coding-images/rust-cross:latest
   environment:
-    - DEVBOX_AUTO_INIT=${DEVBOX_AUTO_INIT:-0}
     - HOST_UID
     - HOST_GID
     - PODMAN_SOCKET_GID=${PODMAN_SOCKET_GID:-1000}
@@ -64,7 +63,6 @@ services:
       - rust-target:/data/.cargo/target
       - cargo:/data/cargo
       - cache:/data/cache
-      - devbox-data:/data/devbox
       - coding-config:/data/coding-config
     group_add:
       - "${PODMAN_SOCKET_GID:-1000}"
@@ -75,5 +73,4 @@ volumes:
   rust-target:
   cargo:
   cache:
-  devbox-data:
   coding-config:

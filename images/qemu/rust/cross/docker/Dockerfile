@@ -1,55 +1,27 @@
 # syntax=docker/dockerfile:1.7
-ARG NIXOS_DOCKERS_VERSION=latest
 ARG RUNTIME_PARENT_IMAGE=ghcr.io/shaogme/coding-images/qemu-rust-common:latest
-ARG BUILDER_PARENT_IMAGE=local/coding-images/qemu-rust-common-builder:latest
 
-FROM ${RUNTIME_PARENT_IMAGE} AS runtime-base
-
-FROM ${BUILDER_PARENT_IMAGE} AS mise-builder
-ARG TARGETARCH
+FROM ${RUNTIME_PARENT_IMAGE} AS runtime
 
 WORKDIR /workspace
 
-ENV RUSTUP_HOME=/usr/local/share/rustup \
-    MISE_RUSTUP_HOME=/usr/local/share/rustup \
-    CARGO_HOME=/usr/local/share/cargo \
-    MISE_CARGO_HOME=/usr/local/share/cargo \
-    PNPM_HOME=/usr/local/share/pnpm \
-    PATH=/usr/local/share/cargo/bin:/usr/local/share/pnpm/bin:/usr/local/share/pnpm:$PATH
+COPY .build-tooling /tmp/coding-tooling
 
-RUN mkdir -p /etc/mise/conf.d /usr/local/share/mise /data/cache/mise \
-    /usr/local/share/rustup /usr/local/share/cargo /usr/local/share/pnpm
-
-COPY .config/mise.toml /etc/mise/conf.d/30-cross.toml
-COPY .config/mise.lock /etc/mise/mise.lock
-
-RUN --mount=type=bind,source=.config,target=/tmp/mise-config,ro \
-    if [ -d /tmp/mise-config/locks ]; then \
-        mkdir -p /etc/mise/locks; \
-        cp -a /tmp/mise-config/locks/. /etc/mise/locks/; \
-    fi
-
-RUN --mount=type=secret,id=GITHUB_TOKEN,required=false \
-    if [ -f /run/secrets/GITHUB_TOKEN ]; then export GITHUB_TOKEN="$(cat /run/secrets/GITHUB_TOKEN)"; fi; \
-    set -eu; \
-    echo "Pre-installing Rust cross-compilation tools during docker build..."; \
-    mise trust --all; \
-    mise install --locked
-
-FROM runtime-base AS runtime
-ARG TARGETARCH
-
-WORKDIR /workspace
-
-RUN --mount=type=bind,from=mise-builder,target=/mnt/mise-builder,ro \
-    set -eu; \
-    for path in \
-        /etc/mise \
-        /usr/local/share/mise \
-        /usr/local/share/rustup \
-        /usr/local/share/cargo \
-        /usr/local/share/pnpm; do \
-        mkdir -p "$path"; \
-        rsync -aH --checksum --omit-dir-times \
-            "/mnt/mise-builder$path/" "$path/"; \
+RUN set -eu; \
+    cargo_binstall="$(command -v cargo-binstall)"; \
+    nix profile add nixpkgs#zig; \
+    jq -r '.tools | to_entries[] | select(.key == "cross" or .key == "cargo-zigbuild") | [.value.crate, .value.version] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
+    while IFS="$(printf '\t')" read -r crate version; do \
+        "$cargo_binstall" --strategies crate-meta-data,quick-install --root /usr/local "$crate@$version"; \
+    done; \
+    jq -r '.tools | to_entries[] | select(.key == "cross" or .key == "cargo-zigbuild") | [.key, .value.version, (.value.commands | join(","))] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
+    while IFS="$(printf '\t')" read -r name version commands; do \
+        IFS=,; \
+        for command in $commands; do \
+            "$command" --version | grep -F "$version"; \
+        done; \
+        unset IFS; \
     done
+
+COPY .config/dev-env.toml /etc/dev-env/profiles.d/50-coding-images-qemu-rust-cross.toml
+RUN rm -f /etc/dev-env/default-profile && printf 'coding-images-qemu-rust-cross\n' > /etc/dev-env/default-profile

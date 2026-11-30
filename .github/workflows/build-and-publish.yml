@@ -1,40 +1,36 @@
 name: Build and Publish Images
 
 on:
-  # Daily schedule at 04:00 AM Beijing Time (CST = UTC+8 -> 20:00 UTC previous day)
   schedule:
     - cron: '0 20 * * *'
-
-  # Manual trigger with options
   workflow_dispatch:
     inputs:
       target_image:
-        description: 'Target image to build (e.g., common, rust-common, rust-wasm, or "all")'
+        description: 'Target image to build (e.g., common, rust-common, rust-wasm, or all)'
         required: true
         default: 'all'
         type: string
       push:
-        description: 'Push images to GitHub Container Registry (ghcr.io)'
+        description: 'Push images to GitHub Container Registry'
         required: true
         default: true
         type: boolean
       extra_tag:
-        description: 'Optional additional tag (e.g., v1.0.0)'
+        description: 'Optional additional image tag'
         required: false
         default: ''
         type: string
       nixos_dockers_version:
-        description: 'Immutable NixOS Docker base tag shared by runtime and builder stages'
+        description: 'NixOS Docker base or podman image tag'
         required: false
         default: 'latest'
         type: string
-
-  # Automatically trigger on push to main branch when images or workflow change
   push:
     branches:
       - main
     paths:
       - 'images/**'
+      - 'tooling/**'
       - '.github/workflows/**'
       - 'scripts/**'
 
@@ -58,7 +54,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@main
-
+      - name: Validate the shared Rust tool lock
+        run: python3 scripts/check_rust_tools_lock.py
       - name: Determine parameters
         id: set-params
         env:
@@ -67,36 +64,30 @@ jobs:
           INPUT_EXTRA_TAG: ${{ inputs.extra_tag }}
           INPUT_NIXOS_DOCKERS_VERSION: ${{ inputs.nixos_dockers_version }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
             printf 'should_push=%s\n' "$INPUT_PUSH" >> "$GITHUB_OUTPUT"
             printf 'extra_tag=%s\n' "$INPUT_EXTRA_TAG" >> "$GITHUB_OUTPUT"
             printf 'nixos_dockers_version=%s\n' "$INPUT_NIXOS_DOCKERS_VERSION" >> "$GITHUB_OUTPUT"
           else
             printf 'should_push=true\nextra_tag=\nnixos_dockers_version=latest\n' >> "$GITHUB_OUTPUT"
           fi
-
       - name: Discover target dependency closure
         id: set-target
         env:
           TARGET_IMAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.target_image || 'all' }}
         run: python3 scripts/discover_images.py --target "$TARGET_IMAGE" --github-output "$GITHUB_OUTPUT"
 
-  # Each build waits only for the images that provide its runtime parent or
-  # builder archive. Publishing is a separate job and never blocks descendants.
   build-common:
     name: Build common
-    needs: discover-images
-    if: ${{ needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'common') }}
+    needs: [discover-images]
+    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'common') }}
     uses: ./.github/workflows/build-single-image.yml
     with:
       image_name: common
       context: images/common
       dockerfile: images/common/docker/Dockerfile
-      runtime_parent: mise
-      builder_parent_tag: mise-builder
-      builder_artifact_parent: mise-builder
-      builder_mode: mise
-      ancestors: '["global"]'
+      runtime_parent: base
+      ancestors: '["base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -121,10 +112,7 @@ jobs:
       context: images/podman
       dockerfile: images/podman/docker/Dockerfile
       runtime_parent: common
-      builder_parent_tag: common-builder
-      builder_artifact_parent: common
-      builder_mode: passthrough
-      ancestors: '["common","global"]'
+      ancestors: '["common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -149,10 +137,7 @@ jobs:
       context: images/npins/common
       dockerfile: images/npins/common/docker/Dockerfile
       runtime_parent: common
-      builder_parent_tag: common-builder
-      builder_artifact_parent: common
-      builder_mode: passthrough
-      ancestors: '["common","global"]'
+      ancestors: '["common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -169,18 +154,15 @@ jobs:
 
   build-rust-common:
     name: Build rust-common
-    needs: [discover-images, build-podman, build-common]
-    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'rust-common') && needs.build-podman.result == 'success' && needs.build-common.result == 'success' }}
+    needs: [discover-images, build-podman]
+    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'rust-common') && needs.build-podman.result == 'success' }}
     uses: ./.github/workflows/build-single-image.yml
     with:
       image_name: rust-common
       context: images/rust/common
       dockerfile: images/rust/common/docker/Dockerfile
       runtime_parent: podman
-      builder_parent_tag: common-builder
-      builder_artifact_parent: common
-      builder_mode: mise
-      ancestors: '["podman","common","global"]'
+      ancestors: '["podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -197,18 +179,15 @@ jobs:
 
   build-qemu-common:
     name: Build qemu-common
-    needs: [discover-images, build-podman, build-common]
-    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'qemu-common') && needs.build-podman.result == 'success' && needs.build-common.result == 'success' }}
+    needs: [discover-images, build-podman]
+    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'qemu-common') && needs.build-podman.result == 'success' }}
     uses: ./.github/workflows/build-single-image.yml
     with:
       image_name: qemu-common
       context: images/qemu/common
       dockerfile: images/qemu/common/docker/Dockerfile
       runtime_parent: podman
-      builder_parent_tag: common-builder
-      builder_artifact_parent: common
-      builder_mode: passthrough
-      ancestors: '["podman","common","global"]'
+      ancestors: '["podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -233,10 +212,7 @@ jobs:
       context: images/npins/rust
       dockerfile: images/npins/rust/docker/Dockerfile
       runtime_parent: rust-common
-      builder_parent_tag: rust-common-builder
-      builder_artifact_parent: rust-common
-      builder_mode: passthrough
-      ancestors: '["rust-common","podman","common","global"]'
+      ancestors: '["rust-common","podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -261,10 +237,7 @@ jobs:
       context: images/rust/wasm
       dockerfile: images/rust/wasm/docker/Dockerfile
       runtime_parent: rust-common
-      builder_parent_tag: rust-common-builder
-      builder_artifact_parent: rust-common
-      builder_mode: mise
-      ancestors: '["rust-common","podman","common","global"]'
+      ancestors: '["rust-common","podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -289,10 +262,7 @@ jobs:
       context: images/rust/cross
       dockerfile: images/rust/cross/docker/Dockerfile
       runtime_parent: rust-common
-      builder_parent_tag: rust-common-builder
-      builder_artifact_parent: rust-common
-      builder_mode: mise
-      ancestors: '["rust-common","podman","common","global"]'
+      ancestors: '["rust-common","podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -309,18 +279,15 @@ jobs:
 
   build-qemu-rust-common:
     name: Build qemu-rust-common
-    needs: [discover-images, build-qemu-common, build-common]
-    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'qemu-rust-common') && needs.build-qemu-common.result == 'success' && needs.build-common.result == 'success' }}
+    needs: [discover-images, build-qemu-common]
+    if: ${{ always() && needs.discover-images.result == 'success' && contains(fromJSON(needs.discover-images.outputs.image_names), 'qemu-rust-common') && needs.build-qemu-common.result == 'success' }}
     uses: ./.github/workflows/build-single-image.yml
     with:
       image_name: qemu-rust-common
       context: images/qemu/rust/common
       dockerfile: images/qemu/rust/common/docker/Dockerfile
       runtime_parent: qemu-common
-      builder_parent_tag: qemu-common-builder
-      builder_artifact_parent: common
-      builder_mode: mise
-      ancestors: '["qemu-common","podman","common","global"]'
+      ancestors: '["qemu-common","podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit
@@ -345,10 +312,7 @@ jobs:
       context: images/qemu/rust/cross
       dockerfile: images/qemu/rust/cross/docker/Dockerfile
       runtime_parent: qemu-rust-common
-      builder_parent_tag: qemu-rust-common-builder
-      builder_artifact_parent: qemu-rust-common
-      builder_mode: mise
-      ancestors: '["qemu-rust-common","qemu-common","podman","common","global"]'
+      ancestors: '["qemu-rust-common","qemu-common","podman","common","base"]'
       push: ${{ needs.discover-images.outputs.should_push == 'true' }}
       nixos_dockers_version: ${{ needs.discover-images.outputs.nixos_dockers_version }}
     secrets: inherit

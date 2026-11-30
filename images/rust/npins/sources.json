@@ -1,0 +1,44 @@
+{
+  "pins": {
+    "cargo-binstall": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "cargo-bins",
+        "repo": "cargo-binstall"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "4d49f1d1ac88532b821c23d8f99c7ead3753d536",
+      "url": "https://github.com/cargo-bins/cargo-binstall/archive/4d49f1d1ac88532b821c23d8f99c7ead3753d536.tar.gz",
+      "hash": "sha256-FlEH6yMvoKyimBvl32bEYd8sBNywCg4ZXcUMZzNZKvU="
+    },
+    "rust-overlay": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "oxalica",
+        "repo": "rust-overlay"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "b444040d9bdb292abbd223922d24d57f7ee8b7cd",
+      "url": "https://github.com/oxalica/rust-overlay/archive/b444040d9bdb292abbd223922d24d57f7ee8b7cd.tar.gz",
+      "hash": "sha256-RPXxaeH+QYru3gHcECgrhECLiFpFBjnzrg+/bXbpNQQ="
+    },
+    "sccache": {
+      "type": "Git",
+      "repository": {
+        "type": "GitHub",
+        "owner": "mozilla",
+        "repo": "sccache"
+      },
+      "branch": "master",
+      "submodules": false,
+      "revision": "a6c7438eacbaef1c16338ed337b5ff3b73639fc3",
+      "url": "https://github.com/mozilla/sccache/archive/a6c7438eacbaef1c16338ed337b5ff3b73639fc3.tar.gz",
+      "hash": "sha256-zuPOjAfWUy/uifUZfcmVcIefH93JwcqFiaJBVvtSZPQ="
+    }
+  },
+  "version": 8
+}

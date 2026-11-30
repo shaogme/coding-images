@@ -32,7 +32,6 @@ x-podman-engine: &podman-engine
 x-app-base: &app-base
   image: ghcr.io/shaogme/coding-images/qemu-common:latest
   environment:
-    - DEVBOX_AUTO_INIT=${DEVBOX_AUTO_INIT:-0}
     - HOST_UID
     - HOST_GID
     - PODMAN_SOCKET_GID=${PODMAN_SOCKET_GID:-1000}
@@ -60,7 +59,6 @@ services:
       - podman-socket:/run/podman
       - cache:/data/cache
       - qemu-data:/data/qemu
-      - devbox-data:/data/devbox
       - coding-config:/data/coding-config
   cap_add: [NET_ADMIN, SYS_ADMIN]
   group_add:
@@ -72,5 +70,4 @@ volumes:
   podman-data:
   cache:
   qemu-data:
-  devbox-data:
   coding-config:

@@ -1,0 +1,6 @@
+schema = 1
+id = "coding-images-rust-cross"
+extends = ["coding-images-rust"]
+
+[config.environment.variables]
+CROSS_CONTAINER_ENGINE = "podman"

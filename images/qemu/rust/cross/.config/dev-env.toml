@@ -1,0 +1,6 @@
+schema = 1
+id = "coding-images-qemu-rust-cross"
+extends = ["coding-images-qemu-rust"]
+
+[config.environment.variables]
+CROSS_CONTAINER_ENGINE = "podman"

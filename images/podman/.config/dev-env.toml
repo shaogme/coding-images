@@ -4,7 +4,7 @@ extends = ["coding-images"]
 
 [override."environment.path.prepend"]
 op = "replace"
-values = ["/usr/local/share/mise/shims", "/usr/local/bin", "/nix/var/nix/profiles/default/bin"]
+values = ["/usr/local/bin", "/nix/var/nix/profiles/default/bin"]
 reason = "put local wrapper scripts in /usr/local/bin ahead of nix profile"
 
 [config.environment.variables]

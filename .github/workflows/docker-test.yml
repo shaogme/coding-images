@@ -7,25 +7,45 @@ on:
       - main
     paths:
       - "images/**"
+      - "tooling/**"
+      - "nixos-dockers/docs/npins/**"
       - "scripts/build_local.sh"
+      - "scripts/check_rust_tools_lock.py"
+      - "scripts/update_rust_tools_lock.py"
       - "test/**"
       - ".github/workflows/docker-test.yml"
+      - ".github/workflows/update-lock.yml"
   push:
     branches:
       - main
     paths:
       - "images/**"
+      - "tooling/**"
+      - "nixos-dockers/docs/npins/**"
       - "scripts/build_local.sh"
+      - "scripts/check_rust_tools_lock.py"
+      - "scripts/update_rust_tools_lock.py"
       - "test/**"
       - ".github/workflows/docker-test.yml"
+      - ".github/workflows/update-lock.yml"
 
 permissions:
   contents: read
 
 jobs:
+  rust_tool_lock:
+    name: Validate Rust tool versions and source pins
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@main
+      - name: Validate lock structure and npins revisions
+        run: python3 scripts/check_rust_tools_lock.py
+
   image:
     name: ${{ matrix.target }}
     runs-on: ubuntu-latest
+    needs: [rust_tool_lock]
     strategy:
       fail-fast: false
       matrix:
@@ -68,12 +88,12 @@ jobs:
   ci-success:
     name: CI Success
     runs-on: ubuntu-latest
-    needs: image
+    needs: [image, rust_tool_lock]
     if: always()
     steps:
       - name: Check test results
         run: |
-          if [ "${{ needs.image.result }}" = "success" ]; then
+          if [ "${{ needs.image.result }}" = "success" ] && [ "${{ needs.rust_tool_lock.result }}" = "success" ]; then
             echo "All image tests passed successfully."
             exit 0
           else
