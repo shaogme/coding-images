@@ -4,16 +4,19 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import tomllib
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
 LOCK_PATH = ROOT / "tooling/rust-tools.lock.json"
-SOURCES_PATH = ROOT / "images/rust/npins/sources.json"
 NPINS_DIR = ROOT / "images/rust/npins"
+SOURCES_PATH = ROOT / "images/rust/npins/sources.json"
+NPINS_DEFAULT_PATH = NPINS_DIR / "default.nix"
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
 STABLE_RUST_VERSION = re.compile(r"^(\d+\.\d+\.\d+)(?:\s+\([^()]*\))?$")
 
@@ -104,7 +107,7 @@ def update_github_artifacts(name: str, tool: dict) -> bool:
     return changed
 
 
-def refresh_source_pin(name: str, tool: dict, pins: dict) -> bool:
+def refresh_source_pin(name: str, tool: dict, pins: dict, npins_dir: Path) -> bool:
     source_name = tool["sourcePin"]
     pin = pins.get(source_name)
     if pin is None:
@@ -123,7 +126,7 @@ def refresh_source_pin(name: str, tool: dict, pins: dict) -> bool:
     if changed:
         owner, repo = repository.split("/", 1)
         subprocess.run(
-            ["npins", "-d", str(NPINS_DIR), "add", "github", "--at", tag, owner, repo],
+            ["npins", "-d", str(npins_dir), "add", "github", "--at", tag, owner, repo],
             check=True,
             cwd=ROOT,
         )
@@ -148,43 +151,98 @@ def update_rust_channels(toolchains: dict) -> bool:
     return changed
 
 
+def stage_file(path: Path, content: bytes) -> Path:
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f".{path.name}.", delete=False) as staged:
+        staged.write(content)
+        staged_path = Path(staged.name)
+    if path.exists():
+        os.chmod(staged_path, path.stat().st_mode & 0o777)
+    return staged_path
+
+
+def commit_files_with_rollback(files: dict[Path, bytes]) -> None:
+    staged_paths: dict[Path, Path] = {}
+    backup_paths: dict[Path, Path | None] = {}
+    replaced_paths: list[Path] = []
+    try:
+        for path, content in files.items():
+            staged_paths[path] = stage_file(path, content)
+            backup_paths[path] = stage_file(path, path.read_bytes()) if path.exists() else None
+
+        try:
+            for path in files:
+                os.replace(staged_paths[path], path)
+                replaced_paths.append(path)
+        except BaseException:
+            for path in reversed(replaced_paths):
+                backup_path = backup_paths[path]
+                if backup_path is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    os.replace(backup_path, path)
+                    backup_paths[path] = None
+            raise
+    finally:
+        for staged_path in staged_paths.values():
+            staged_path.unlink(missing_ok=True)
+        for backup_path in backup_paths.values():
+            if backup_path is not None:
+                backup_path.unlink(missing_ok=True)
+
+
 def main() -> None:
     lock = json.loads(LOCK_PATH.read_text(encoding="utf-8"))
-    sources = json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
-    pins = sources.get("pins", {})
     changed = False
 
-    subprocess.run(["npins", "-d", str(NPINS_DIR), "update", "rust-overlay"], check=True, cwd=ROOT)
-    changed |= update_rust_channels(lock["toolchains"])
+    with tempfile.TemporaryDirectory(prefix="rust-tools-lock-update-") as temporary_directory:
+        npins_dir = Path(temporary_directory) / "npins"
+        shutil.copytree(NPINS_DIR, npins_dir)
+        staged_sources = npins_dir / SOURCES_PATH.name
 
-    for name, tool in lock["tools"].items():
-        provider = tool.get("provider")
-        if provider == "nix-source":
-            changed |= refresh_source_pin(name, tool, pins)
-        elif provider == "github-release":
-            changed |= update_github_artifacts(name, tool)
-        elif provider == "cargo-binstall":
-            latest = latest_crate_version(tool["crate"])
-            changed |= tool.get("version") != latest
-            tool["version"] = latest
+        subprocess.run(["npins", "-d", str(npins_dir), "update", "rust-overlay"], check=True, cwd=ROOT)
+        sources = json.loads(staged_sources.read_text(encoding="utf-8"))
+        pins = sources.get("pins", {})
+        changed |= update_rust_channels(lock["toolchains"])
 
-    updated_sources = json.loads(SOURCES_PATH.read_text(encoding="utf-8"))
-    updated_pins = updated_sources.get("pins", {})
-    for channel in lock["toolchains"].values():
-        revision = updated_pins["rust-overlay"]["revision"]
-        changed |= channel.get("sourceRevision") != revision
-        channel["sourceRevision"] = revision
-    for tool in lock["tools"].values():
-        if tool.get("provider") == "nix-source":
-            revision = updated_pins[tool["sourcePin"]]["revision"]
-            changed |= tool.get("sourceRevision") != revision
-            tool["sourceRevision"] = revision
+        for name, tool in lock["tools"].items():
+            provider = tool.get("provider")
+            if provider == "nix-source":
+                changed |= refresh_source_pin(name, tool, pins, npins_dir)
+            elif provider == "github-release":
+                changed |= update_github_artifacts(name, tool)
+            elif provider == "cargo-binstall":
+                latest = latest_crate_version(tool["crate"])
+                changed |= tool.get("version") != latest
+                tool["version"] = latest
 
-    if changed:
-        LOCK_PATH.write_text(json.dumps(lock, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print("Updated tooling/rust-tools.lock.json and the corresponding npins sources.")
-    else:
-        print("Rust tool and source locks are already current.")
+        updated_sources = json.loads(staged_sources.read_text(encoding="utf-8"))
+        updated_pins = updated_sources.get("pins", {})
+        for channel in lock["toolchains"].values():
+            revision = updated_pins["rust-overlay"]["revision"]
+            changed |= channel.get("sourceRevision") != revision
+            channel["sourceRevision"] = revision
+        for tool in lock["tools"].values():
+            if tool.get("provider") == "nix-source":
+                revision = updated_pins[tool["sourcePin"]]["revision"]
+                changed |= tool.get("sourceRevision") != revision
+                tool["sourceRevision"] = revision
+
+        staged_default = npins_dir / NPINS_DEFAULT_PATH.name
+        sources_changed = staged_sources.read_bytes() != SOURCES_PATH.read_bytes()
+        default_changed = staged_default.exists() and staged_default.read_bytes() != NPINS_DEFAULT_PATH.read_bytes()
+        changed |= sources_changed or default_changed
+
+        if changed:
+            outputs = {
+                SOURCES_PATH: staged_sources.read_bytes(),
+                LOCK_PATH: (json.dumps(lock, ensure_ascii=False, indent=2) + "\n").encode("utf-8"),
+            }
+            if default_changed:
+                outputs[NPINS_DEFAULT_PATH] = staged_default.read_bytes()
+            commit_files_with_rollback(outputs)
+            print("Updated tooling/rust-tools.lock.json and the corresponding npins sources.")
+        else:
+            print("Rust tool and source locks are already current.")
 
 
 if __name__ == "__main__":
