@@ -208,7 +208,7 @@ echo "==> checking deployment and docker exec"
 docker_run --detach --name "$container" --env RUN_AS_ROOT=1 "$image" /bin/sh -c 'sleep 300' >/dev/null
 doctor_output="$(docker exec "$container" /usr/bin/dev-env doctor --json)"
 grep -Fq '"ok": true' <<<"$doctor_output"
-docker exec "$container" /bin/bash -lc 'test -n "$PATH" && test -n "$NIX_PATH"' >/dev/null
+docker exec "$container" dev exec -- /bin/bash -lc 'test -n "$PATH" && test -n "$NIX_PATH"' >/dev/null
 docker exec "$container" /bin/sh -c 'test "$(stat -c %u:%g /root)" = "0:0" && test "$(stat -c %U /root)" = root' >/dev/null
 
 echo "Docker test passed: ${image}"

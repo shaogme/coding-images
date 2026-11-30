@@ -1,47 +1,455 @@
-# AGENTS.md
+# Coding Guidelines and Instructions for Agents
 
-本文档旨在指导 AI 助手（Agents）在本仓库中高效工作。
+When making modifications to this repository, please adhere strictly to the following requirements. Failure to run and pass these checks will result in a Continuous Integration (CI) failure.
 
-## 依赖管理指南
+---
 
-在本仓库中引入外部 Nix 依赖（非 Flake 项目）时，请务必**优先使用 `npins`**，而不是手动编写 `fetchFromGitHub` 或 `fetchTarball`。
+## 1. Core Principles
 
-### 核心规则
-- **优先使用 npins**：除非有极特殊理由，否则所有外部 Git 仓库、Nix Channels、PyPi 包或 Tarball 依赖都应通过 `npins` 管理。
-- **强制阅读文档**：在任何涉及 `npins` 的操作（添加、更新、维护、代码引入）之前，必须阅读并遵循以下文档：
-    - [npins CLI 详细文档](docs/npins/cli.md)：了解如何使用命令行工具管理依赖。
-    - [npins 产物使用指南](docs/npins/usage.md)：了解如何在 Nix 代码中正确引用和覆盖依赖。
-    - [项目测试指南](docs/npins/testing.md)：了解如何编写和运行静态检查及 VM 测试。
-- **代码风格**：
-   - **严禁使用 `mod.rs`**。必须遵守 Rust 2018 Edition 及更新版本的目录结构标准。
-   - 模块 `foo` 应定义在 `foo.rs` 中；若有子模块，创建 `foo/` 目录，但父模块代码仍保留在 `foo.rs`，而非 `foo/mod.rs`。
+### 1.1 Facts Before Edits (Read-Before-Modify Principle)
 
-## 开发工作流
+Inferring code logic, dependency chains, or file contents without verification is strictly prohibited. Before performing any code changes, architectural design, or issue troubleshooting, **you must thoroughly inspect all relevant source code and context files first**.
 
-### 添加新依赖
-1. 确认依赖类型（GitHub, Git, PyPi 等）。
-2. 使用 `npins add <type> ...` 命令添加。
-3. 检查 `npins/sources.json` 是否已正确更新。
-4. 在 Nix 代码中通过 `import <npins-path>` 引入。
+### 1.2 Duty to Proactively Report Defects
 
-### 更新依赖
-1. 定期运行 `npins update` 保持依赖项最新。
-2. 运行 `npins verify` 确保哈希值正确。
+If you encounter latent logical flaws, security vulnerabilities, performance bottlenecks, or unhandled edge cases while reviewing or analyzing code, you must report them explicitly. Never conceal or ignore them.
 
-### 调试与覆盖
-- 如果需要修改依赖项代码进行调试，请利用 `NPINS_OVERRIDE_<NAME>` 环境变量切换到本地路径，切勿直接修改 `sources.json` 中的哈希值指向不稳定的版本。
+### 1.3 Comment Standards
 
-## 代码提交流程
-- **提交 `sources.json`**：确保 `npins/sources.json` 的更改随代码一同提交。
-- **不要提交 `default.nix` 修改**：该文件由工具自动生成，不应手动修改。
+* **Content Principles**:
+* Prohibit redundant or trivial comments (i.e., do not state what the code already clearly expresses).
+* Use comments exclusively to explain complex business intent, edge-case handling, or critical algorithmic decisions.
+* **Never use comments as work logs, technical draft spaces, refactoring memos, or PR change records**.
 
-## 测试与验证
+```rust
+// Bad: Redundant description, or mixed with refactoring/history notes
+// Define a counter variable
+let mut count = 0;
+// [Refactoring Step 2]: Temporarily retained because the old logic caused memory leaks; replace with Arc later.
 
-在提交任何修改（尤其是涉及内核参数、磁盘分区或底层服务时），必须执行相关测试以确保稳定性。
+// Good: Clearly explains business rationale and engineering trade-offs
+// Use exponential backoff retry to prevent upstream service cascading failures
+let delay = base_delay * 2u32.pow(attempts);
 
-### 强制测试要求
-1. **执行静态检查**：通过 `evalConfig` 验证配置项是否正确应用。
-2. **运行 VM 测试**：涉及运行时逻辑（如驱动加载、服务状态）时，必须通过 `nixosTest` 验证。
-3. **构建验证**：确保 `toplevel` 或相关包能够成功构建，无下载或评估错误。
+```
 
-详细测试方法和实现参考请阅读：[项目测试指南](docs/npins/testing.md)。
+---
+
+## 2. Code Style
+
+### 2.1 Module File Organization (Strict Rust 2018+)
+
+**Legacy `mod.rs` conventions are strictly forbidden.** All module layouts must adhere to the Rust 2018 Edition hierarchy:
+
+* The entry definition for module `foo` must reside at `foo.rs`.
+* If `foo` defines child modules, create a matching directory named `foo/`, and place submodule files inside `foo/`.
+* The parent module's implementation logic remains in `foo.rs`; never use `foo/mod.rs`.
+
+```text
+# Bad (Legacy Rust 2015 layout)
+src/
+├── main.rs
+└── foo/
+    ├── mod.rs
+    └── sub.rs
+
+# Good (Idiomatic Rust 2018+ layout)
+src/
+├── main.rs
+├── foo.rs
+└── foo/
+    └── sub.rs
+
+```
+
+### 2.2 No Lint Bypassing (Zero-Tolerance Policy on Permissive Attributes)
+
+Never introduce global or scoped bypass attributes (such as `#[allow(...)]` or `#![allow(...)]`) to silence Clippy or rustc compiler warnings. **Fix the root cause through proper code design.**
+
+```rust
+// Bad: Suppressing warnings with allow
+#[allow(clippy::too_many_arguments)]
+fn process_order(id: u64, user: String, item: String, qty: u32, price: f64, addr: String) {}
+
+// Good: Refactoring data structures to eliminate excessive arguments
+struct OrderParams {
+    id: u64,
+    user: String,
+    item: String,
+    qty: u32,
+    price: f64,
+    addr: String,
+}
+
+fn process_order(params: OrderParams) {}
+
+```
+
+### 2.3 Blank Line Isolation for Top-Level and Sibling Definitions
+
+Within the same immediate scope, adjacent definitions governed by `item_spacing` rules must generally be separated by exactly one blank line.
+
+**Exception:** Consecutive `const`, `static`, or `type` definitions sharing the identical AST kind should have no blank lines between them. However, when these three categories transition between different kinds, or when they border other inspected items, exactly one blank line is required. `const fn` declarations are categorized as functions. Unchecked items continue to serve as structural boundaries and are not bridged across when comparing items on either side.
+
+```rust
+const FIRST: u8 = 1;
+const SECOND: u8 = 2;
+
+static FIRST_STATIC: u8 = 1;
+static SECOND_STATIC: u8 = 2;
+
+type FirstAlias = u8;
+type SecondAlias = u8;
+
+struct User {
+    id: u64,
+}
+
+struct Role {
+    name: String,
+}
+
+fn get_user() -> User {
+    User { id: 1 }
+}
+
+```
+
+---
+
+## 3. Module & Architecture Constraints
+
+### 3.1 Submodule Visibility and Dependency Direction
+
+* **Submodules Are Private by Default**: When a parent module registers a submodule, it must default to private visibility (`mod child;`). `pub` or `pub(crate)` is permitted only if the submodule consists exclusively of module declarations, private/`pub`/`pub(crate)` `use` imports, `macro_rules!` definitions, type aliases, structs, enums, traits, unions, constants, or static variables. Submodules containing functions, `impl` blocks, `extern crate`, scoped imports like `pub(super)` / `pub(in path)`, macro invocations, or unrecognized items do not qualify for this exception.
+* **Unidirectional Dependency Control**:
+* Sibling submodules may import one another (`use crate::parent::sibling;`).
+* **Submodules must never depend backward on private implementations of parent modules**: Do not use `super::*` or absolute crate paths inside a submodule to read unexposed internal details from the parent module. Supply all required context and state explicitly downward via function arguments.
+
+```rust
+// ===== Parent Module (parent.rs) =====
+
+// Bad: Exposing a submodule containing executable implementations
+pub mod child;
+
+// Good: Default private submodule
+mod child;
+
+// Good: A submodule containing purely declarative definitions may be public
+pub mod declarations {
+    pub struct Record;
+}
+
+```
+
+```rust
+// ===== Submodule (parent/child.rs) =====
+
+// Bad: Reverse reference to private parent context
+use super::ParentContext;
+
+// Good: Depend only on siblings or public abstractions; pass state via arguments
+use crate::sibling::SiblingService;
+
+```
+
+### 3.2 Submodule Line Count Bounds
+
+After applying `cargo fmt`, any individual submodule source file must satisfy the following **effective lines of code (ELOC)** threshold: **70 lines ≤ ELOC ≤ 800 lines**.
+
+* **Measurement Rules**: Blank lines, single/multi-line comment blocks, and test scopes (annotated via `#[cfg(test)]`) are excluded from this count.
+* **Remediation**: Files below 70 lines should be merged into related modules; files exceeding 800 lines must be split into dedicated submodules following the Single Responsibility Principle.
+
+### 3.3 Module Implementation (`impl`) Scope Isolation
+
+An `impl` block inside a module may only target **structs or enums defined within that immediate file**.
+
+* Never write inherent implementations (`impl`) across files or modules for types defined in parent modules, sibling modules, or external crates.
+* **Primitive and Standard Library Type Exceptions**: Implementing traits on Rust primitive types (e.g., `bool`, numeric types, floats, arrays) or standard library types from `std`, `core`, and `alloc` (e.g., `String`, `Option<T>`, `Vec<T>`, `BTreeMap<K, V>`, `HashMap<K, V>`) is exempt from the requirement that the target type be declared in the current file.
+* This exception strictly applies to **Trait implementations** conforming to Rust's orphan rules. It does not allow inherent implementations on primitive/standard library types, nor does it extend to project-defined types or external crate types located in other modules. Visibility, structural integrity, and import conventions must still be maintained.
+
+```rust
+// ===== Current Module (service.rs) =====
+
+// Bad: Implementing methods on external or parent types across module boundaries
+impl super::ParentState {
+    fn update(&mut self) {}
+}
+
+impl crate::other::ExternalType {
+    fn handle(&self) {}
+}
+
+// Good: Only write implementations for types declared in the current module
+struct LocalService;
+
+impl LocalService {
+    fn update(&mut self) {}
+}
+
+```
+
+### 3.4 Field Encapsulation and Function Visibility
+
+* **Struct Field Encapsulation**:
+* **Pure Data Transfer Objects (DTOs)**: Member fields may only be marked `pub` or `pub(crate)` if the struct contains **no `impl` blocks of any kind** (neither inherent nor trait implementations).
+* **Domain / Logic Structures**: Any struct carrying an `impl` block must keep **all member fields strictly private**. Expose state externally exclusively through accessor methods.
+
+* **Standalone Function Visibility**: Independent functions in submodules must not be public (no `pub fn helper()`). Expose functional capabilities via associated functions or methods attached to a struct instead.
+
+```rust
+// ===== Inside Submodule (child.rs) =====
+
+// Bad: Struct with an impl block exposes public fields
+pub struct Worker {
+    pub task_id: u64,
+}
+
+impl Worker {
+    pub fn new(task_id: u64) -> Self {
+        Self { task_id }
+    }
+}
+
+// Bad: Standalone public function exposed from a submodule
+pub fn calculate_hash(data: &[u8]) -> u64 {
+    // ...
+}
+
+// Good: Pure DTO without any impl blocks exposes fields directly
+pub struct DataDto {
+    pub id: u64,
+    pub name: String,
+}
+
+// Good: Struct with domain logic keeps fields private and exposes accessor methods
+pub struct Worker {
+    task_id: u64,
+}
+
+impl Worker {
+    pub fn new(task_id: u64) -> Self {
+        Self { task_id }
+    }
+
+    pub fn task_id(&self) -> u64 {
+        self.task_id
+    }
+}
+
+```
+
+### 3.5 Declaration Before Use
+
+Within a single module, **every type declaration (including `struct`, `enum`, `type` aliases, `trait`, `const`, etc.) must appear prior to where it is consumed**. Instantiating, calling, or referencing a type before its declaration statement is strictly forbidden. The file must be structured so that definitions sit on top, with consumers and logic placed below.
+
+```rust
+// Bad: Referenced in a function/variable before being declared
+fn process_payload(payload: RequestPayload) {
+    let _timeout = DEFAULT_TIMEOUT_MS;
+    // ...
+}
+
+const DEFAULT_TIMEOUT_MS: u64 = 5000;
+
+struct RequestPayload {
+    data: String,
+}
+
+// Good: All types and constants are declared before being used
+const DEFAULT_TIMEOUT_MS: u64 = 5000;
+
+struct RequestPayload {
+    data: String,
+}
+
+fn process_payload(payload: RequestPayload) {
+    let _timeout = DEFAULT_TIMEOUT_MS;
+    // ...
+}
+
+```
+
+### 3.6 External Module Paths Must Not Traverse Parent Directories
+
+In external module declarations (i.e., `mod name;` ending with a semicolon), the `#[path]` string literal, once decoded per Rust string literal rules, must not contain a `..` parent-directory component. Both `/` and `\` are treated as path separators. Names such as `foo..rs` or `.../child.rs` are not considered parent-directory components. Even if a path resolves inside the base directory after canonicalization, the explicit presence of a `..` component is strictly prohibited.
+
+This constraint also applies to nested `path` attributes inside `cfg_attr`, regardless of whether the target configuration, target platform, or feature flag is active. It does not apply to inline modules (defined with braces: `mod name { ... }`).
+
+```rust
+// Bad: The path contains a parent-directory component
+#[path = "../shared.rs"]
+mod shared;
+
+// Good: The path resolves strictly within the current directory
+#[path = "shared.rs"]
+mod shared;
+
+```
+
+---
+
+## 4. Type & Interface Quality
+
+### 4.1 Parameter and Tuple Complexity Limits
+
+* **Function & Method Parameter Ceiling**: Free functions (`fn`) and associated methods (`method`) **must not take more than 5 parameters**. When parameter counts exceed 5, refactor them into a structured parameter object or configuration struct (`Params` / `Options`).
+* **Closure Parameter Ceiling**: Closures **must not take more than 5 parameters**.
+* **Tuple Capacity Ceiling**: Tuples with more than 2 elements are forbidden. Combinations of 3 or more elements must be packaged into a named struct with distinct, semantic field names.
+
+```rust
+// Bad: Function exceeds 5 parameters
+fn query_logs(app: &str, level: u8, start: u64, end: u64, limit: usize, offset: usize) {}
+
+// Good: Parameters consolidated into a dedicated struct
+struct LogFilter<'a> {
+    app: &'a str,
+    level: u8,
+    start: u64,
+    end: u64,
+    limit: usize,
+    offset: usize,
+}
+
+fn query_logs(filter: LogFilter) {}
+
+// Bad: Tuple with more than 2 members
+type Point3D = (f64, f64, f64);
+
+// Good: Use a named struct for multi-element data
+struct Point3D {
+    x: f64,
+    y: f64,
+    z: f64,
+}
+
+// Good: Simple 2-element tuples (e.g., key-value pairs) are permitted
+type KeyValue = (String, Vec<u8>);
+
+```
+
+---
+
+## 5. Import & Use Directives
+
+### 5.1 Prohibit Inline Fully-Qualified Namespace Calls
+
+Direct invocations using inline fully-qualified paths in business logic are strictly forbidden. Always import the target symbol explicitly with a `use` statement at the top of the file before invoking it.
+
+```rust
+// Bad: Inline fully-qualified path call
+let file = std::fs::File::open("config.json")?;
+let duration = std::time::Duration::from_secs(5);
+
+// Good: Import first, then consume
+use std::{fs::File, time::Duration};
+
+let file = File::open("config.json")?;
+let duration = Duration::from_secs(5);
+
+```
+
+### 5.2 Merge Imports with Shared Prefixes
+
+Imports sharing the same root path or prefix must be unified into a single grouped `use` statement using nested braces. Do not repeat identical prefixes across multiple statements.
+
+```rust
+// Bad: Repeated prefixes
+use std::fs::File;
+use std::fs::OpenOptions;
+use std::path::Path;
+use std::path::PathBuf;
+
+// Good: Consolidated prefixes
+use std::{
+    fs::{File, OpenOptions},
+    path::{Path, PathBuf},
+};
+
+```
+
+### 5.3 Consolidate `use` Statements at the Top
+
+All `use` declarations in a file or scope must be **grouped cleanly at the top of the file**. Never interleave `use` statements between constants, structs, functions, or implementation code.
+
+```rust
+// Bad: use statements scattered throughout the file
+use std::collections::HashMap;
+
+const DEFAULT_TIMEOUT: u64 = 30;
+
+use std::sync::Arc;
+
+pub struct Client;
+
+```
+
+```rust
+// Good: All use statements placed at the top, isolated by an empty line
+use std::{
+    collections::HashMap,
+    sync::Arc,
+    time::Duration,
+};
+
+const DEFAULT_TIMEOUT: u64 = 30;
+
+pub struct Client {
+    timeout: u64,
+}
+
+```
+
+### 5.4 Conditional Compilation (`cfg`) Import Isolation
+
+* **No Inlined `cfg` Inside Braces**: Never nest `#[cfg(...)]` attributes inside a braced `use { ... }` group.
+* **Group by Compilation Predicates**: Place `use` statements sharing the same `#[cfg(...)]` condition into distinct groups. Separate conditional blocks from one another and from unconditional imports with **exactly one blank line**.
+
+```rust
+// Bad: Inlined cfg inside curly braces
+use std::{
+    collections::HashMap,
+    #[cfg(unix)]
+    os::unix::fs::PermissionsExt,
+};
+
+// Good: Split into top-level statements grouped by target cfg
+use std::collections::HashMap;
+
+#[cfg(target_os = "linux")]
+use std::os::unix::fs::{MetadataExt as UnixMetadataExt, PermissionsExt};
+
+#[cfg(target_os = "windows")]
+use std::os::windows::fs::MetadataExt as WinMetadataExt;
+
+```
+
+### 5.5 Module Scope Declaration Order
+
+Top-level declarations in a module scope must adhere strictly to this sequence: `extern crate` statements, external module declarations (`mod name;`), `use` import blocks, followed by the remaining items. Each group may contain zero or more declarations. Outer attributes like `#[cfg(...)]` or `#[path = "..."]` remain attached to their respective declaration. Inline modules (`mod name { ... }`) are categorized as general items, and nested `use` statements within blocks follow standard block-level import rules.
+
+```rust
+extern crate legacy_dep;
+extern crate another_dep as alias;
+
+mod alpha;
+mod beta;
+
+use crate::alpha::Alpha;
+use alias::Thing;
+
+fn run() {}
+```
+
+```rust
+mod alpha;
+extern crate legacy_dep;
+
+use crate::alpha::Alpha;
+fn run() {}
+use crate::beta::Beta;
+```
+
+---
+
+> **Submission Guidelines**: Prior to committing code or opening a pull request, run all verification suites locally (including `cargo fmt --check`, `cargo clippy -- -D warnings`, and `cargo test`). If any check fails, resolve the issues completely before pushing.

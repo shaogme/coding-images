@@ -88,7 +88,7 @@ docker run --rm -it \
 
 ```bash
 docker compose -f images/rust/cross/docker-compose.yml up -d
-docker compose -f images/rust/cross/docker-compose.yml exec dev bash
+docker compose -f images/rust/cross/docker-compose.yml exec dev dev shell
 ```
 
 各镜像的 Compose 配置还包含与其功能对应的 Cargo、缓存、QEMU 和 Podman 卷及设备。
