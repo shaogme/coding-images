@@ -16,9 +16,9 @@ RUN set -eu; \
         nixpkgs#llvmPackages.llvm \
         nixpkgs#perf \
         nixpkgs#elfutils; \
-    toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix -A toolchains)"; \
-    cargo_binstall="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix -A cargoBinstall)"; \
-    sccache="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix -A sccache)"; \
+    toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix toolchains)"; \
+    cargo_binstall="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix cargoBinstall)"; \
+    sccache="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix sccache)"; \
     nix profile add "$toolchains" "$cargo_binstall" "$sccache"; \
     export BINSTALL_NO_CONFIRM=true BINSTALL_DISABLE_TELEMETRY=true; \
     cargo_crates="$(jq -r '.tools | to_entries[] | select(.value.provider == "cargo-binstall") | "\(.value.crate)@\(.value.version)"' /tmp/coding-tooling/rust-tools.lock.json)"; \

@@ -9,7 +9,7 @@ COPY .build-tooling /tmp/coding-tooling
 
 RUN set -eu; \
     nix profile add nixpkgs#gnutar nixpkgs#gzip nixpkgs#xz nixpkgs#findutils; \
-    toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix -A wasmToolchains)"; \
+    toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix wasmToolchains)"; \
     nix profile add "$toolchains"; \
     /tmp/coding-tooling/install-artifact.sh wasm-pack; \
     /tmp/coding-tooling/install-artifact.sh wasm-bindgen-cli; \

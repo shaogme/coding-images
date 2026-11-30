@@ -7,10 +7,6 @@ op = "replace"
 values = ["/usr/local/bin", "/nix/var/nix/profiles/default/bin"]
 reason = "put local wrapper scripts in /usr/local/bin ahead of nix profile"
 
-[config.environment.variables]
-CONTAINER_HOST = "unix:///run/podman/podman.sock"
-DOCKER_HOST = "unix:///run/podman/podman.sock"
-
 [[bootstrap.actions]]
 id = "usr-local-bin"
 kind = "filesystem.ensure_dir"

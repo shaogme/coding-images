@@ -7,8 +7,12 @@ WORKDIR /workspace
 # The base image's FHS library path can shadow npins' pinned dependencies.
 RUN set -eu; \
     nix profile add nixpkgs#npins; \
-    npins_binary="$(readlink -f /nix/var/nix/profiles/default/bin/npins)"; \
+    npins_path="$(command -v npins)"; \
+    test -n "$npins_path"; \
+    npins_binary="$(readlink -f "$npins_path")"; \
+    test -x "$npins_binary"; \
+    mkdir -p /usr/local/bin; \
     printf '#!/bin/sh\nunset LD_LIBRARY_PATH\nexec "%s" "$@"\n' \
         "$npins_binary" > /usr/local/bin/npins; \
     chmod 0755 /usr/local/bin/npins; \
-    npins --version
+    /usr/local/bin/npins --version
