@@ -36,14 +36,26 @@ REQUIRED_TOOLS = {
     "cargo-zigbuild",
 }
 PREBUILT_TOOLS = {
-    "wasm-pack": "github-release",
-    "wasm-bindgen-cli": "github-release",
-    "wasmi_cli": "github-release",
-    "cross": "cargo-binstall-binary",
-    "cargo-zigbuild": "cargo-binstall-binary",
+    "cargo-binstall": "github-release",
+    "sccache": "cargo-binstall",
+    "wasm-pack": "cargo-binstall",
+    "wasm-bindgen-cli": "cargo-binstall",
+    "wasmi_cli": "cargo-binstall",
+    "cross": "cargo-binstall",
+    "cargo-zigbuild": "cargo-binstall",
 }
+PREBUILT_CARGO_TOOLS = set(PREBUILT_TOOLS) - {"cargo-binstall"}
+MUSL_TARGET_TOOLS = {"sccache", "wasm-pack", "wasm-bindgen-cli", "wasmi_cli"}
 FORBIDDEN_TOOLS = {"codex", "claude-code", "opencode", "antigravity-cli", "devbox"}
-FORBIDDEN_SOURCE_PINS = {"wasm-pack", "wasm-bindgen", "wasmi", "cross", "cargo-zigbuild"}
+FORBIDDEN_SOURCE_PINS = {
+    "cargo-binstall",
+    "sccache",
+    "wasm-pack",
+    "wasm-bindgen",
+    "wasmi",
+    "cross",
+    "cargo-zigbuild",
+}
 BINARY_STRATEGIES = {"crate-meta-data", "quick-install"}
 
 
@@ -137,13 +149,25 @@ def main() -> None:
             validate_source(pin_name, revision, pins)
             if not tool.get("package"):
                 fail(f"{name} must declare its Cargo workspace package")
-        elif provider in {"cargo-binstall", "cargo-binstall-binary"}:
+        elif provider == "cargo-binstall":
             if not tool.get("crate"):
                 fail(f"{name} must declare a Cargo crate name")
-            if provider == "cargo-binstall-binary":
+            if name in PREBUILT_CARGO_TOOLS:
                 strategies = set(tool.get("strategies", []))
                 if strategies != BINARY_STRATEGIES:
                     fail(f"{name} must restrict cargo-binstall to prebuilt artifact strategies")
+            if name in MUSL_TARGET_TOOLS:
+                if tool.get("targetLibc") != "musl":
+                    fail(f"{name} must use the upstream musl binary target")
+            if name == "wasmi_cli":
+                binstall = tool.get("binstall", {})
+                expected_binstall = {
+                    "pkgUrl": "https://github.com/wasmi-labs/wasmi/releases/download/v{version}/wasmi-v{version}-{target-arch}-{target-libc}-full.tar.xz",
+                    "pkgFmt": "txz",
+                    "binDir": "wasmi-v{version}-{target-arch}-{target-libc}-full/{bin}",
+                }
+                if binstall != expected_binstall:
+                    fail("wasmi_cli must declare the official musl release layout for cargo-binstall")
         elif provider == "github-release":
             if not tool.get("artifactRepository") or not tool.get("releaseTag"):
                 fail(f"{name} must identify its exact upstream release")

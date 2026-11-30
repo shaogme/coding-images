@@ -65,30 +65,8 @@ EOF_WRAPPER
       done
     '';
 
-  buildRustTool = name:
-    let
-      tool = lock.tools.${name};
-      src = sources.${tool.sourcePin}.outPath;
-      compiler = mkToolchain "stable" [ ];
-    in
-    rustPkgs.rustPlatform.buildRustPackage {
-      pname = name;
-      version = tool.version;
-      inherit src;
-      rustc = compiler;
-      cargo = compiler;
-      cargoLock = { lockFile = "${src}/Cargo.lock"; };
-      cargoBuildFlags = [ "-p" tool.package ];
-      cargoInstallFlags = [ "-p" tool.package ];
-      auditable = false;
-      doCheck = false;
-      nativeBuildInputs = [ rustPkgs.pkg-config ];
-      buildInputs = [ rustPkgs.openssl rustPkgs.zlib ];
-    };
 in
 {
   toolchains = mkToolchains [ ];
   wasmToolchains = mkToolchains [ "wasm32-unknown-unknown" ];
-  cargoBinstall = buildRustTool "cargo-binstall";
-  sccache = buildRustTool "sccache";
 }

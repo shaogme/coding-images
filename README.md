@@ -35,16 +35,16 @@ runtime DAG 继承。上游 base 提供 Nix、`container-init`、`dev-env`、基
 Rust 系列工具版本只记录在 [tooling/rust-tools.lock.json](tooling/rust-tools.lock.json)：
 
 - stable/nightly 版本、components 和 targets 由锁文件驱动的 Nix toolchain derivation 提供。
-- `wasm-pack`、`wasm-bindgen-cli` 和 `wasmi_cli` 使用统一 lock 中记录的上游
-  amd64/arm64 release 二进制及 SHA-256；`cross`、`cargo-zigbuild` 由
-  `cargo-binstall` 按精确版本安装预构建二进制，禁用源码编译回退。
-- `cargo-binstall`、`sccache` 由固定源码构建；其余锁中标记为 Cargo crate 的 CLI
-  按精确版本由 `cargo-binstall` 安装。
+- `cargo-binstall` 使用统一 lock 中记录的上游 amd64/arm64 release 二进制及 SHA-256；
+  `wasm-pack`、`wasm-bindgen-cli`、`wasmi_cli`、`sccache`、`cross` 和
+  `cargo-zigbuild` 统一由 `cargo-binstall` 按锁定版本安装，并限制为预构建策略，禁用源码编译回退；
+  WASM 工具和 `sccache` 明确选择 musl 目标。
+- 其余锁中标记为 Cargo crate 的 CLI 按精确版本由 `cargo-binstall` 安装。
 - QEMU、debugger、Zig 等普通系统工具随镜像引用的 nixpkgs pin 版本变化。
 
 Rust 工具锁由 `.github/workflows/update-lock.yml` 定期或手动刷新，并通过 pull request
-供 review。Workflow 同步 Rust toolchain、上游 release/Cargo crate 版本、预构建 artifact
-URL/SHA-256 与对应 npins source revision；镜像 CI 验证两个架构可取得并运行锁定版本。
+供 review。Workflow 同步 Rust toolchain、Cargo crate 版本、`cargo-binstall` release
+artifact URL/SHA-256 与对应 npins source revision；镜像 CI 验证两个架构可取得并运行锁定版本。
 流程见 [tooling/README.md](tooling/README.md)。
 
 所有镜像继续使用 `/etc/dev-env/profiles.d` 下的受信任 TOML profile，并通过

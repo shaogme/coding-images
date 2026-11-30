@@ -11,9 +11,21 @@ RUN set -eu; \
     nix profile add nixpkgs#gnutar nixpkgs#gzip nixpkgs#xz nixpkgs#findutils; \
     toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix wasmToolchains)"; \
     nix profile add "$toolchains"; \
-    /tmp/coding-tooling/install-artifact.sh wasm-pack; \
-    /tmp/coding-tooling/install-artifact.sh wasm-bindgen-cli; \
-    /tmp/coding-tooling/install-artifact.sh wasmi_cli; \
+    export BINSTALL_NO_CONFIRM=true BINSTALL_DISABLE_TELEMETRY=true; \
+    case "$(uname -m)" in \
+        x86_64|amd64) target_arch=x86_64 ;; \
+        aarch64|arm64) target_arch=aarch64 ;; \
+        *) echo "Unsupported target architecture: $(uname -m)" >&2; exit 2 ;; \
+    esac; \
+    jq -r '.tools | to_entries[] | select((.key == "wasm-pack" or .key == "wasm-bindgen-cli" or .key == "wasmi_cli") and .value.provider == "cargo-binstall") | [.value.crate, .value.version, (.value.strategies | join(",")), .value.targetLibc, (.value.binstall.pkgUrl // ""), (.value.binstall.pkgFmt // ""), (.value.binstall.binDir // "")] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
+    while IFS="$(printf '\t')" read -r crate version strategies target_libc pkg_url pkg_fmt bin_dir; do \
+        target="${target_arch}-unknown-linux-${target_libc}"; \
+        if [ -n "$pkg_url" ]; then \
+            cargo-binstall --target "$target" --strategies "$strategies" --pkg-url "$pkg_url" --pkg-fmt "$pkg_fmt" --bin-dir "$bin_dir" --root /usr/local "${crate}@${version}"; \
+        else \
+            cargo-binstall --target "$target" --strategies "$strategies" --root /usr/local "${crate}@${version}"; \
+        fi; \
+    done; \
     jq -r '.tools | to_entries[] | select(.key == "wasm-pack" or .key == "wasm-bindgen-cli" or .key == "wasmi_cli") | [.key, .value.version, (.value.commands | join(","))] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
     while IFS="$(printf '\t')" read -r name version commands; do \
         IFS=,; \

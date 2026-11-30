@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refresh Rust tool versions and pinned release artifacts from upstream metadata."""
+"""Refresh Rust tool versions, pinned release artifacts, and Rust source pins."""
 
 import json
 import os
@@ -15,6 +15,7 @@ LOCK_PATH = ROOT / "tooling/rust-tools.lock.json"
 SOURCES_PATH = ROOT / "images/rust/npins/sources.json"
 NPINS_DIR = ROOT / "images/rust/npins"
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+STABLE_RUST_VERSION = re.compile(r"^(\d+\.\d+\.\d+)(?:\s+\([^()]*\))?$")
 
 
 def fail(message: str) -> None:
@@ -45,6 +46,13 @@ def semver_key(version: str) -> tuple[int, int, int] | None:
     if not match:
         return None
     return tuple(int(part) for part in match.groups())
+
+
+def stable_rust_version(channel_version: str) -> str:
+    match = STABLE_RUST_VERSION.fullmatch(channel_version)
+    if not match or semver_key(match.group(1)) is None:
+        fail(f"invalid stable Rust version from channel metadata: {channel_version!r}")
+    return match.group(1)
 
 
 def latest_crate_version(crate: str) -> str:
@@ -130,7 +138,7 @@ def update_rust_channels(toolchains: dict) -> bool:
     nightly_text = curl("https://static.rust-lang.org/dist/channel-rust-nightly.toml", json_output=False)
     stable = tomllib.loads(stable_text)
     nightly = tomllib.loads(nightly_text)
-    stable_version = stable["pkg"]["rust"]["version"]
+    stable_version = stable_rust_version(stable["pkg"]["rust"]["version"])
     nightly_date = nightly["date"]
     expected_nightly = f"nightly-{nightly_date}"
     changed |= toolchains["stable"].get("version") != stable_version
@@ -155,7 +163,7 @@ def main() -> None:
             changed |= refresh_source_pin(name, tool, pins)
         elif provider == "github-release":
             changed |= update_github_artifacts(name, tool)
-        elif provider in {"cargo-binstall", "cargo-binstall-binary"}:
+        elif provider == "cargo-binstall":
             latest = latest_crate_version(tool["crate"])
             changed |= tool.get("version") != latest
             tool["version"] = latest

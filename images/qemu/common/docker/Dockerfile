@@ -4,12 +4,11 @@ ARG TARGETARCH
 
 WORKDIR /workspace
 
-# Build a QEMU variant without graphical, remote-display, audio, or 3D backends.
-COPY docker/qemu-headless.nix /tmp/qemu-headless.nix
+# Use nixpkgs' test-oriented QEMU variant with multi-architecture system emulators.
 RUN set -eu; \
-    qemu_path="$(nix build --impure --no-link --print-out-paths --file /tmp/qemu-headless.nix)"; \
-    rm -rf /homeless-shelter /homeless-shelter-qemu-headless; \
-    nix profile add "$qemu_path" \
+    rm -rf /homeless-shelter; \
+    nix profile add \
+        'nixpkgs#qemu_test^out' \
         'nixpkgs#OVMF.fd^out' \
         'nixpkgs#swtpm^out' \
         'nixpkgs#cloud-utils^out' \
@@ -20,8 +19,7 @@ RUN set -eu; \
         'nixpkgs#socat^out' \
         'nixpkgs#openssh^out' \
         'nixpkgs#sshpass^out'; \
-    rm -rf /homeless-shelter /homeless-shelter-qemu-headless; \
-    rm -f /tmp/qemu-headless.nix; \
+    rm -rf /homeless-shelter; \
     nix store gc
 
 COPY .config/dev-env.toml /etc/dev-env/profiles.d/30-coding-images-qemu.toml
