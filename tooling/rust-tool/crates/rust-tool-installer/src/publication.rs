@@ -268,15 +268,23 @@ where
             .collect::<Vec<_>>();
         let mut moved_previous = Vec::new();
         for name in &previous_entries {
-            if let Err(error) =
-                filesystem.rename(&request.rustup_home.join(name), &backup.join(name))
-            {
-                let rollback_errors = Self::restore_entries(
+            let source = request.rustup_home.join(name);
+            let destination = backup.join(name);
+            if let Err(error) = filesystem.move_entry(&source, &destination) {
+                let mut rollback_errors = match filesystem.path_exists(&destination) {
+                    Ok(true) => vec![format!(
+                        "incomplete Rustup home backup preserved at `{}`",
+                        destination.display()
+                    )],
+                    Ok(false) => Vec::new(),
+                    Err(error) => vec![error.to_string()],
+                };
+                rollback_errors.extend(Self::restore_entries(
                     filesystem,
                     &backup,
                     request.rustup_home,
                     &moved_previous,
-                );
+                ));
                 return Err(Self::finish_rustup_stage_rollback(
                     filesystem,
                     error,

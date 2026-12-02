@@ -14,6 +14,8 @@ use crate::InstallerError;
 #[cfg(unix)]
 use std::os::unix::fs::{PermissionsExt, symlink};
 
+struct TreeEntryMover;
+
 #[async_trait]
 pub trait InstallFileSystem: Send + Sync + 'static {
     type DownloadWriter: AsyncWrite + Unpin + Send;
@@ -69,11 +71,111 @@ pub trait InstallFileSystem: Send + Sync + 'static {
 
     fn rename(&self, source: &Path, destination: &Path) -> Result<(), InstallerError>;
 
+    fn move_entry(&self, source: &Path, destination: &Path) -> Result<(), InstallerError>
+    where
+        Self: Sized,
+    {
+        TreeEntryMover::move_entry(self, source, destination)
+    }
+
     fn remove_file(&self, path: &Path) -> Result<(), InstallerError>;
 
     fn remove_directory(&self, path: &Path) -> Result<(), InstallerError>;
 
     fn sync_file(&self, file: &mut Self::Writer, path: &Path) -> Result<(), InstallerError>;
+}
+
+impl TreeEntryMover {
+    fn move_entry<F>(
+        filesystem: &F,
+        source: &Path,
+        destination: &Path,
+    ) -> Result<(), InstallerError>
+    where
+        F: InstallFileSystem,
+    {
+        match filesystem.rename(source, destination) {
+            Ok(()) => Ok(()),
+            Err(error) if error.is_cross_device() => {
+                if let Err(copy_error) = Self::copy_entry(filesystem, source, destination) {
+                    return Err(Self::clean_partial_copy(
+                        filesystem,
+                        destination,
+                        copy_error,
+                    ));
+                }
+                if let Err(error) = filesystem.set_tree_accessible(destination) {
+                    return Err(Self::clean_partial_copy(filesystem, destination, error));
+                }
+                Self::remove_entry(filesystem, source)
+            }
+            Err(error) => Err(error),
+        }
+    }
+
+    fn copy_entry<F>(
+        filesystem: &F,
+        source: &Path,
+        destination: &Path,
+    ) -> Result<(), InstallerError>
+    where
+        F: InstallFileSystem,
+    {
+        if filesystem.is_symlink(source)? {
+            let target = filesystem.read_link(source)?;
+            filesystem.create_symlink(&target, destination)
+        } else if filesystem.directory_exists(source)? {
+            filesystem.create_directory(destination)?;
+            for name in filesystem.read_directory(source)? {
+                Self::copy_entry(filesystem, &source.join(&name), &destination.join(name))?;
+            }
+            Ok(())
+        } else if filesystem.file_exists(source)? {
+            filesystem.copy_file(source, destination)
+        } else {
+            Err(InstallerError::Verification {
+                command: "Rustup home publication".to_owned(),
+                message: format!(
+                    "cannot copy unsupported Rustup home entry `{}`",
+                    source.display()
+                ),
+            })
+        }
+    }
+
+    fn clean_partial_copy<F>(
+        filesystem: &F,
+        destination: &Path,
+        copy_error: InstallerError,
+    ) -> InstallerError
+    where
+        F: InstallFileSystem,
+    {
+        match Self::remove_entry(filesystem, destination) {
+            Ok(()) => copy_error,
+            Err(cleanup_error) => InstallerError::Verification {
+                command: "Rustup home publication".to_owned(),
+                message: format!(
+                    "copy failed: {copy_error}; partial backup cleanup failed: {cleanup_error}"
+                ),
+            },
+        }
+    }
+
+    fn remove_entry<F>(filesystem: &F, path: &Path) -> Result<(), InstallerError>
+    where
+        F: InstallFileSystem,
+    {
+        if filesystem.is_symlink(path)? {
+            filesystem.remove_file(path)
+        } else if filesystem.directory_exists(path)? {
+            filesystem.remove_directory(path)
+        } else if filesystem.path_exists(path)? {
+            filesystem.remove_file(path)
+        } else {
+            Ok(())
+        }
+    }
 }
 
 #[derive(Clone, Copy, Debug, Default)]

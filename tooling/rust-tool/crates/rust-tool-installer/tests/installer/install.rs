@@ -3,6 +3,7 @@ use std::{
     os::unix::fs::PermissionsExt,
     path::Path,
     process::{Command, Output},
+    sync::atomic::Ordering,
 };
 
 use rust_tool_installer::{Installer, InstallerError, OsInstallFileSystem};
@@ -147,6 +148,51 @@ async fn installs_locked_commands_verifies_probes_and_publishes_toolchains() {
             & 0o755,
         0o755,
         "release directory is traversable by non-root users"
+    );
+}
+
+#[tokio::test]
+async fn rustup_home_publication_copies_entries_after_cross_device_rename() {
+    let (fixture, initial_installer) = FixtureFactory::create().installer();
+    initial_installer
+        .install(
+            fixture.config(),
+            fixture.lock(),
+            fixture.plan(),
+            fixture.options(),
+        )
+        .await
+        .expect("initial profile installs");
+
+    let (filesystem, failure_injected) =
+        FailOnRenameFileSystem::cross_device_rustup_home_entry("toolchains");
+    let installer =
+        Installer::with_components(fixture.http_client(), filesystem, FixtureRunner::default());
+    installer
+        .install(
+            fixture.config(),
+            fixture.lock(),
+            fixture.plan(),
+            fixture.options(),
+        )
+        .await
+        .expect("Rustup home publishes after a cross-device rename");
+
+    assert!(failure_injected.load(Ordering::SeqCst));
+    assert!(
+        fixture
+            .rustup_home()
+            .join("toolchains/stable-x86_64-unknown-linux-gnu")
+            .is_dir()
+    );
+    assert!(
+        fs::read_dir(fixture.rustup_home())
+            .expect("Rustup home is readable")
+            .all(|entry| !entry
+                .expect("Rustup home entry is readable")
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".rust-tool-rustup-backup-"))
     );
 }
 

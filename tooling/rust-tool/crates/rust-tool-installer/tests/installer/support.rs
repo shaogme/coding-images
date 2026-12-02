@@ -5,7 +5,7 @@ use std::{
     collections::BTreeMap,
     ffi::OsString,
     fs::File,
-    io::Cursor,
+    io::{Cursor, ErrorKind},
     path::{Path, PathBuf},
     str::FromStr,
     sync::{
@@ -253,16 +253,28 @@ impl Fixture {
 }
 
 pub struct FailOnRenameFileSystem {
-    failure_destination: PathBuf,
-    failed: AtomicBool,
+    failure_destination: Option<PathBuf>,
+    cross_device_entry: Option<OsString>,
+    failed: Arc<AtomicBool>,
 }
 
 impl FailOnRenameFileSystem {
     pub fn new(failure_destination: impl Into<PathBuf>) -> Self {
         Self {
-            failure_destination: failure_destination.into(),
-            failed: AtomicBool::new(false),
+            failure_destination: Some(failure_destination.into()),
+            cross_device_entry: None,
+            failed: Arc::new(AtomicBool::new(false)),
         }
+    }
+
+    pub fn cross_device_rustup_home_entry(name: impl Into<OsString>) -> (Self, Arc<AtomicBool>) {
+        let failed = Arc::new(AtomicBool::new(false));
+        let filesystem = Self {
+            failure_destination: None,
+            cross_device_entry: Some(name.into()),
+            failed: Arc::clone(&failed),
+        };
+        (filesystem, failed)
     }
 }
 
@@ -356,7 +368,26 @@ impl InstallFileSystem for FailOnRenameFileSystem {
     }
 
     fn rename(&self, source: &Path, destination: &Path) -> Result<(), InstallerError> {
-        if destination == self.failure_destination && !self.failed.swap(true, Ordering::SeqCst) {
+        let is_rustup_backup_entry =
+            destination
+                .parent()
+                .and_then(Path::file_name)
+                .is_some_and(|name| {
+                    name.to_string_lossy()
+                        .starts_with(".rust-tool-rustup-backup-")
+                });
+        if self.cross_device_entry.as_ref().is_some_and(|name| {
+            is_rustup_backup_entry && destination.file_name() == Some(name.as_os_str())
+        }) && !self.failed.swap(true, Ordering::SeqCst)
+        {
+            return Err(InstallerError::Io {
+                path: destination.to_path_buf(),
+                source: ErrorKind::CrossesDevices.into(),
+            });
+        }
+        if self.failure_destination.as_deref() == Some(destination)
+            && !self.failed.swap(true, Ordering::SeqCst)
+        {
             return Err(InstallerError::Verification {
                 command: "injected rename failure".to_owned(),
                 message: destination.display().to_string(),

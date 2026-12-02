@@ -1,4 +1,7 @@
-use std::{io::Error as IoError, path::PathBuf};
+use std::{
+    io::{Error as IoError, ErrorKind},
+    path::PathBuf,
+};
 
 use rust_tool_config::ConfigError;
 use rust_tool_lock::LockError;
@@ -83,5 +86,12 @@ impl InstallerError {
             path: path.into(),
             source,
         }
+    }
+
+    pub(crate) fn is_cross_device(&self) -> bool {
+        matches!(
+            self,
+            Self::Io { source, .. } if source.kind() == ErrorKind::CrossesDevices
+        )
     }
 }
