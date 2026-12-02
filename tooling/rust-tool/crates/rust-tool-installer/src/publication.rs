@@ -166,7 +166,22 @@ where
             temporary_links.push(temporary.clone());
             prepared_aliases.push((temporary, alias));
         }
-        let rustup_backup = Self::stage_rustup_home(filesystem, request)?;
+        let rustup_backup = match Self::stage_rustup_home(filesystem, request) {
+            Ok(backup) => backup,
+            Err(error) => {
+                let cleanup_errors = Self::remove_temporary_links(filesystem, &temporary_links);
+                if cleanup_errors.is_empty() {
+                    return Err(error);
+                }
+                return Err(InstallerError::Verification {
+                    command: "profile publication".to_owned(),
+                    message: format!(
+                        "Rustup home staging failed: {error}; temporary link cleanup failed: {}",
+                        cleanup_errors.join("; ")
+                    ),
+                });
+            }
+        };
         let publish_result = (|| {
             for (temporary, alias) in &prepared_aliases {
                 filesystem.rename(temporary, alias)?;
@@ -235,6 +250,7 @@ where
                 path: request.rustup_home.to_path_buf(),
             });
         }
+        filesystem.set_directory_accessible(request.rustup_home)?;
         let stage_name = request
             .rustup_home_stage
             .file_name()

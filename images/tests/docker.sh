@@ -133,8 +133,16 @@ if [[ "$target" == rust-common ]]; then
         test "$RUSTUP_HOME" != "$CARGO_HOME"
         rustup --version
         host="$(rustc -vV | while read key value; do if [ "$key" = host: ]; then printf "%s\n" "$value"; fi; done)"
-        rustup toolchain list | grep -E "^stable-${host}([[:space:]]|$)"
-        rustup toolchain list | grep -E "^nightly-${host}([[:space:]]|$)"
+        toolchain_list="$(rustup toolchain list 2>&1)"
+        printf "%s\n" "$toolchain_list"
+        case "$toolchain_list" in
+            *"auto-installed"*|*"syncing channel updates"*|*"downloading"*)
+                echo "rustup toolchain list unexpectedly resolved or downloaded a toolchain" >&2
+                exit 1
+                ;;
+        esac
+        printf "%s\n" "$toolchain_list" | grep -E "^stable-${host}([[:space:]]|$)"
+        printf "%s\n" "$toolchain_list" | grep -E "^nightly-${host}([[:space:]]|$)"
         rustup run stable rustc --version | grep -F "$(rustc +stable --version)"
         rustc +stable --version | grep -v nightly
         rustup component list --installed --toolchain stable | grep -F rustfmt
@@ -262,7 +270,7 @@ if [[ -n "$profile" ]]; then
     docker_run --rm "$image" /bin/sh -c '
         test "$RUSTUP_HOME" = /data/rustup
         test -r "$RUSTUP_HOME"
-        test -w "$RUSTUP_HOME"
+        test ! -w "$RUSTUP_HOME"
     '
 fi
 

@@ -1,6 +1,8 @@
 use std::{
     collections::BTreeSet,
-    path::{Path, PathBuf},
+    fs,
+    io::ErrorKind,
+    path::{Component, Path, PathBuf},
     str::FromStr,
     sync::Arc,
 };
@@ -48,6 +50,94 @@ impl InstallOptions {
 
     pub fn rustup_home(&self) -> &Path {
         &self.rustup_home
+    }
+
+    pub(crate) fn validate_paths(&self) -> Result<(), InstallerError> {
+        if !self.prefix.is_absolute() {
+            return Err(InstallerError::InvalidPrefix {
+                prefix: self.prefix.clone(),
+            });
+        }
+        if !self.rustup_home.is_absolute() {
+            return Err(InstallerError::InvalidPrefix {
+                prefix: self.rustup_home.clone(),
+            });
+        }
+        let normalized_home = Self::normalize_absolute_path(&self.rustup_home);
+        if normalized_home == Path::new("/") {
+            return Err(InstallerError::UnsafeRustupHome {
+                path: self.rustup_home.clone(),
+                reason: "the filesystem root cannot be used as Rustup home".to_owned(),
+            });
+        }
+        let resolved_prefix = Self::resolve_path(&Self::normalize_absolute_path(&self.prefix))?;
+        let resolved_home = Self::resolve_path(&normalized_home)?;
+        if resolved_home == Path::new("/") {
+            return Err(InstallerError::UnsafeRustupHome {
+                path: self.rustup_home.clone(),
+                reason: "the resolved filesystem root cannot be used as Rustup home".to_owned(),
+            });
+        }
+        if resolved_home.starts_with(&resolved_prefix)
+            || resolved_prefix.starts_with(&resolved_home)
+        {
+            return Err(InstallerError::UnsafeRustupHome {
+                path: self.rustup_home.clone(),
+                reason: format!(
+                    "Rustup home must not overlap installation prefix `{}`",
+                    self.prefix.display()
+                ),
+            });
+        }
+        Ok(())
+    }
+
+    fn normalize_absolute_path(path: &Path) -> PathBuf {
+        let mut normalized = PathBuf::new();
+        for component in path.components() {
+            match component {
+                Component::RootDir | Component::Prefix(_) => {
+                    normalized.push(component.as_os_str());
+                }
+                Component::CurDir => {}
+                Component::ParentDir => {
+                    normalized.pop();
+                }
+                Component::Normal(name) => normalized.push(name),
+            }
+        }
+        normalized
+    }
+
+    fn resolve_path(path: &Path) -> Result<PathBuf, InstallerError> {
+        let mut ancestor = path;
+        let mut suffix = PathBuf::new();
+        loop {
+            match fs::canonicalize(ancestor) {
+                Ok(mut resolved) => {
+                    resolved.push(suffix);
+                    return Ok(resolved);
+                }
+                Err(error) if error.kind() == ErrorKind::NotFound => {
+                    match fs::symlink_metadata(ancestor) {
+                        Err(metadata_error) if metadata_error.kind() == ErrorKind::NotFound => {}
+                        Err(metadata_error) => {
+                            return Err(InstallerError::io(ancestor, metadata_error));
+                        }
+                        Ok(_) => return Err(InstallerError::io(ancestor, error)),
+                    }
+                    let Some(name) = ancestor.file_name() else {
+                        return Err(InstallerError::io(ancestor, error));
+                    };
+                    suffix = PathBuf::from(name).join(suffix);
+                    let Some(parent) = ancestor.parent() else {
+                        return Err(InstallerError::io(ancestor, error));
+                    };
+                    ancestor = parent;
+                }
+                Err(error) => return Err(InstallerError::io(ancestor, error)),
+            }
+        }
     }
 }
 
@@ -99,14 +189,14 @@ where
     ) -> Result<(), InstallerError> {
         lock.validate(config)?;
         Self::validate_plan(config, plan)?;
-        if !options.prefix.is_absolute() {
-            return Err(InstallerError::InvalidPrefix {
-                prefix: options.prefix.clone(),
-            });
-        }
-        if !options.rustup_home.is_absolute() {
-            return Err(InstallerError::InvalidPrefix {
-                prefix: options.rustup_home.clone(),
+        options.validate_paths()?;
+        let rustup_home_exists = self.filesystem.path_exists(&options.rustup_home)?;
+        if rustup_home_exists
+            && (self.filesystem.is_symlink(&options.rustup_home)?
+                || !self.filesystem.directory_exists(&options.rustup_home)?)
+        {
+            return Err(InstallerError::ForeignCommandPath {
+                path: options.rustup_home.clone(),
             });
         }
         let profile_root = Self::profile_root(options.prefix(), plan);
@@ -175,15 +265,6 @@ where
             }
         }
 
-        let rustup_home_exists = self.filesystem.path_exists(&options.rustup_home)?;
-        if rustup_home_exists
-            && (self.filesystem.is_symlink(&options.rustup_home)?
-                || !self.filesystem.directory_exists(&options.rustup_home)?)
-        {
-            return Err(InstallerError::ForeignCommandPath {
-                path: options.rustup_home.clone(),
-            });
-        }
         if !rustup_home_exists {
             self.filesystem.create_directory(&options.rustup_home)?;
         }

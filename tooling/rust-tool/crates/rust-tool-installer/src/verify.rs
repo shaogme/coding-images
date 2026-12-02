@@ -58,13 +58,7 @@ impl Verifier {
         F: InstallFileSystem,
     {
         request.lock.validate(request.config)?;
-        for path in [request.options.prefix(), request.options.rustup_home()] {
-            if !path.is_absolute() {
-                return Err(InstallerError::InvalidPrefix {
-                    prefix: path.to_path_buf(),
-                });
-            }
-        }
+        request.options.validate_paths()?;
         let expected = request
             .config
             .profile_plan(&request.plan.profile, &request.plan.host)?;

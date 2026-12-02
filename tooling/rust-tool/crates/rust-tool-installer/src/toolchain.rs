@@ -190,6 +190,22 @@ impl ToolchainInstaller {
             },
         )
         .await?;
+        Self::run_rustup(
+            runner,
+            &RustupCommand {
+                binary: &rustup_binary,
+                working_directory: request.scratch_root,
+                rustup_home: request.rustup_home,
+                cargo_home: request.cargo_home,
+                arguments: vec![
+                    "set".to_owned(),
+                    "auto-install".to_owned(),
+                    "disable".to_owned(),
+                ],
+                distribution_server: None,
+            },
+        )
+        .await?;
 
         let mut stable_installed = false;
         for id in &request.plan.toolchains {

@@ -162,6 +162,14 @@ impl FixtureRunner {
                 .map_err(|error| error.to_string())?;
                 Ok(CommandOutput::new(true, "0", "", ""))
             }
+            ["set", "auto-install", "disable"] => {
+                fs::write(
+                    rustup_home.join(".fixture-auto-install-disabled"),
+                    "disabled",
+                )
+                .map_err(|error| error.to_string())?;
+                Ok(CommandOutput::new(true, "0", "", ""))
+            }
             ["toolchain", "install", channel, ..] => {
                 if self.fail_toolchain_install {
                     return Ok(CommandOutput::new(
@@ -174,9 +182,10 @@ impl FixtureRunner {
                 if !rustup_home
                     .join(".fixture-auto-self-update-disabled")
                     .is_file()
+                    || !rustup_home.join(".fixture-auto-install-disabled").is_file()
                     || !args.contains(&"--no-self-update")
                 {
-                    return Err("Rustup self-update was not disabled for installation".to_owned());
+                    return Err("Rustup automatic updates or installs were not disabled".to_owned());
                 }
                 let server = request
                     .environment()

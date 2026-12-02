@@ -48,6 +48,8 @@ pub enum InstallerError {
     PlanMismatch { profile: String, host: String },
     #[error("installation prefix `{prefix}` must be absolute")]
     InvalidPrefix { prefix: PathBuf },
+    #[error("unsafe Rustup home `{path}`: {reason}")]
+    UnsafeRustupHome { path: PathBuf, reason: String },
     #[error("toolchain `{toolchain}` has no lock entry for host `{host}`")]
     MissingToolchainHost { toolchain: String, host: String },
     #[error("toolchain `{toolchain}` has no lock entry for Rust target `{target}`")]

@@ -219,7 +219,7 @@ impl InstallFileSystem for OsInstallFileSystem {
                 return Ok(());
             }
             if metadata.is_dir() {
-                fs::set_permissions(path, Permissions::from_mode(0o777))
+                fs::set_permissions(path, Permissions::from_mode(0o755))
                     .map_err(|error| Self::io(path, error))?;
                 for entry in fs::read_dir(path).map_err(|error| Self::io(path, error))? {
                     let entry = entry.map_err(|error| Self::io(path, error))?;
@@ -228,9 +228,9 @@ impl InstallFileSystem for OsInstallFileSystem {
                 Ok(())
             } else if metadata.is_file() {
                 let mode = if metadata.permissions().mode() & 0o111 == 0 {
-                    0o666
+                    0o644
                 } else {
-                    0o777
+                    0o755
                 };
                 fs::set_permissions(path, Permissions::from_mode(mode))
                     .map_err(|error| Self::io(path, error))

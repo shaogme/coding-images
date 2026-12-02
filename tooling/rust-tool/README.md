@@ -175,7 +175,8 @@ rust-tool install \
   --rustup-home /data/rustup
 ```
 
-`--prefix` 默认是 `/usr/local`，`--rustup-home` 默认是 `/data/rustup`。安装会读取匹配的
+`--prefix` 默认是 `/usr/local`，`--rustup-home` 默认是 `/data/rustup`。自定义
+`--rustup-home` 必须是绝对路径，不能是 `/`，也不能与 `--prefix` 重叠。安装会读取匹配的
 配置和锁文件，下载工具归档并校验 SHA-256，再提取锁定路径中的可执行文件。Rustup
 bootstrap 也从锁文件指定的 artifact 安装。安装操作需要网络；当前没有离线安装开关。
 
@@ -197,7 +198,8 @@ Rustup home 目录本身，因此可将该目录用作独立挂载点。失败�
 多个 profile 使用同一个 `--rustup-home` 时，后一次安装会以该 profile 的 toolchains 和
 targets 替换之前的 Rustup home 内容。
 
-安装的 Rust 命令使用 Rustup 原生 proxies，toolchain 默认设为 stable。可用
+安装的 Rust 命令使用 Rustup 原生 proxies，toolchain 默认设为 stable。Rustup 自动安装与
+自动更新均关闭，缺失的 override 不会在使用时从分发源补装。可用
 `cargo +nightly`、`rustup run nightly ...`、`RUSTUP_TOOLCHAIN` 或 Rustup override 选择
 nightly。Miri 只配置在 nightly；`cargo miri` 在默认 stable 下不可用，应使用
 `cargo +nightly miri`。入口是 Rustup 提供的 `cargo-miri` proxy，没有单独的 `miri` alias。
