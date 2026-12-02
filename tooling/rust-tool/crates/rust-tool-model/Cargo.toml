@@ -1,0 +1,19 @@
+[package]
+name = "rust-tool-model"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Pure domain model for the rust-tool manager"
+
+[dependencies]
+semver = { workspace = true }
+serde = { workspace = true }
+target-lexicon = { workspace = true }
+thiserror = { workspace = true }
+
+[dev-dependencies]
+serde_json = { workspace = true }
+
+[lints]
+workspace = true

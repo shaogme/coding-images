@@ -1,0 +1,31 @@
+[package]
+name = "rust-tool-installer"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Locked artifact installation and verification for rust-tool"
+
+[dependencies]
+async-trait = { workspace = true }
+flate2 = { workspace = true }
+hex = { workspace = true }
+rust-tool-config = { workspace = true }
+rust-tool-lock = { workspace = true }
+rust-tool-model = { workspace = true }
+rust-tool-net = { workspace = true }
+rust-tool-rust-dist = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tar = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+zip = { workspace = true }
+xz2 = { workspace = true }
+url = { workspace = true }
+
+[lints]
+workspace = true

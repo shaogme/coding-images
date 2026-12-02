@@ -1,0 +1,105 @@
+manifest-version = "2"
+date = "2026-11-30"
+
+[pkg.rust]
+
+[pkg.rust.target.x86_64-unknown-linux-gnu]
+available = true
+components = [
+  { pkg = "rustc", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "cargo", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "rust-std", target = "x86_64-unknown-linux-gnu" },
+]
+extensions = [
+  { pkg = "clippy-preview", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "rustfmt-preview", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "rust-src", target = "*" },
+]
+
+[pkg.rust.target.aarch64-unknown-linux-gnu]
+available = true
+components = [
+  { pkg = "rustc", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "cargo", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "rust-std", target = "aarch64-unknown-linux-gnu" },
+]
+extensions = [
+  { pkg = "clippy-preview", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "rustfmt-preview", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "rust-src", target = "*" },
+]
+
+[pkg.rustc]
+version = "1.91.0 (abc123 2026-11-30)"
+
+[pkg.rustc.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustc-x86_64-unknown-linux-gnu.tar.gz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+xz_url = "https://static.rust-lang.org/dist/rustc-x86_64-unknown-linux-gnu.tar.xz"
+xz_hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rustc.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustc-aarch64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.cargo]
+
+[pkg.cargo.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/cargo-x86_64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.cargo.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/cargo-aarch64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-std]
+
+[pkg.rust-std.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rust-std-x86_64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-std.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rust-std-aarch64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-std.target.wasm32-unknown-unknown]
+available = true
+url = "https://static.rust-lang.org/dist/rust-std-wasm32-unknown-unknown.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.clippy-preview]
+
+[pkg.clippy-preview.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/clippy-x86_64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.clippy-preview.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/clippy-aarch64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rustfmt-preview]
+
+[pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustfmt-x86_64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rustfmt-preview.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustfmt-aarch64-unknown-linux-gnu.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-src]
+
+[pkg.rust-src.target."*"]
+available = true
+url = "https://static.rust-lang.org/dist/rust-src.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

@@ -121,12 +121,42 @@ if [[ "$target" == rust-common ]]; then
     fi
     grep -Fq '"CARGO_TARGET_DIR"' <<<"$environment"
     grep -Fq '"CARGO_HOME":"/data/cargo"' <<<"$environment"
+    grep -Fq '"RUSTUP_HOME":"/data/rustup"' <<<"$environment"
     grep -Fq '"SCCACHE_DIR"' <<<"$environment"
     docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
         cargo +nightly --version | grep -i nightly
         for tool in cargo-binstall sccache cargo-expand cargo-nextest cargo-deny; do
             command -v "$tool" >/dev/null || exit 1
         done
+        test "$RUSTUP_HOME" = /data/rustup
+        test "$CARGO_HOME" = /data/cargo
+        test "$RUSTUP_HOME" != "$CARGO_HOME"
+        rustup --version
+        host="$(rustc -vV | while read key value; do if [ "$key" = host: ]; then printf "%s\n" "$value"; fi; done)"
+        rustup toolchain list | grep -E "^stable-${host}([[:space:]]|$)"
+        rustup toolchain list | grep -E "^nightly-${host}([[:space:]]|$)"
+        rustup run stable rustc --version | grep -F "$(rustc +stable --version)"
+        rustc +stable --version | grep -v nightly
+        rustup component list --installed --toolchain stable | grep -F rustfmt
+        rustup component list --installed --toolchain nightly | grep -F miri
+        if cargo-miri --version; then
+            echo "default stable selection must not find nightly Miri" >&2
+            exit 1
+        fi
+        rustup run nightly cargo-miri --version
+        rustup target list --installed --toolchain stable
+        rustup target list --installed --toolchain nightly
+        isolated_cargo_home="$(mktemp -d)"
+        if CARGO_HOME="$isolated_cargo_home" cargo miri --version; then
+            echo "default stable selection must not find nightly Miri" >&2
+            exit 1
+        fi
+        CARGO_HOME="$isolated_cargo_home" cargo +nightly miri --version
+        if CARGO_HOME="$isolated_cargo_home" RUSTUP_TOOLCHAIN=stable cargo miri --version; then
+            echo "explicit stable selection must not fall back to nightly Miri" >&2
+            exit 1
+        fi
+        rm -rf "$isolated_cargo_home"
     '
 
     echo "==> checking Compose-compatible sccache disable inputs"
@@ -171,6 +201,40 @@ if [[ "$target" == rust-wasm ]]; then
     '
 fi
 
+profile=""
+case "$target" in
+    rust-common) profile=rust-common ;;
+    rust-wasm) profile=rust-wasm ;;
+    rust-cross) profile=rust-cross ;;
+    qemu-rust-common) profile=qemu-rust-common ;;
+    qemu-rust-cross) profile=qemu-rust-cross ;;
+esac
+if [[ -n "$profile" ]]; then
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c \
+        "/tmp/coding-tooling/rust-tool verify --config /tmp/coding-tooling/rust-tools.toml --lock /tmp/coding-tooling/rust-tools.lock.json --profile $profile --prefix /usr/local --rustup-home /data/rustup"
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
+        case "$(uname -m)" in
+            x86_64) host=x86_64-unknown-linux-gnu ;;
+            aarch64) host=aarch64-unknown-linux-gnu ;;
+            *) exit 1 ;;
+        esac
+        test "$RUSTUP_HOME" = /data/rustup
+        test "$CARGO_HOME" = /data/cargo
+        test "$RUSTUP_HOME" != "$CARGO_HOME"
+        rustup toolchain list | grep -F "stable-$host"
+        rustup toolchain list | grep -F "nightly-$host"
+        rustup run stable rustc --version
+        cargo +nightly --version | grep -i nightly
+    '
+fi
+
+if [[ "$target" == rust-common || "$target" == qemu-rust-common ]]; then
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
+        target_libdir="$(rustc --print target-libdir --target wasm32-unknown-unknown)"
+        test ! -e "$target_libdir"
+    '
+fi
+
 if [[ "$target" == rust-cross || "$target" == qemu-rust-cross ]]; then
     cross_environment="$environment"
     grep -Fq '"CROSS_CONTAINER_ENGINE":"podman"' <<<"$cross_environment"
@@ -194,6 +258,14 @@ docker_run --rm "$image" /bin/sh -c '
     test "$(readlink /home/dev/.config/opencode)" = /data/coding-config/opencode
 '
 
+if [[ -n "$profile" ]]; then
+    docker_run --rm "$image" /bin/sh -c '
+        test "$RUSTUP_HOME" = /data/rustup
+        test -r "$RUSTUP_HOME"
+        test -w "$RUSTUP_HOME"
+    '
+fi
+
 echo "==> checking root identity handoff"
 docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
     test "$HOME" = /root
@@ -211,11 +283,19 @@ docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
     test "$(readlink /root/.config/opencode)" = /data/coding-config/opencode
 '
 
+if [[ -n "$profile" ]]; then
+    docker_run --rm --env RUN_AS_ROOT=1 "$image" /bin/sh -c '
+        test "$RUSTUP_HOME" = /data/rustup
+        test -r "$RUSTUP_HOME"
+        test -w "$RUSTUP_HOME"
+    '
+fi
+
 echo "==> checking deployment and docker exec"
 docker_run --detach --name "$container" --env RUN_AS_ROOT=1 "$image" /bin/sh -c 'sleep 300' >/dev/null
 doctor_output="$(docker exec "$container" /usr/bin/dev-env doctor --json)"
 grep -Fq '"ok": true' <<<"$doctor_output"
-docker exec "$container" dev exec -- /bin/bash -lc 'test -n "$PATH" && test -n "$NIX_PATH"' >/dev/null
+docker exec "$container" /usr/bin/dev-env exec -- /bin/bash -lc 'test -n "$PATH" && test -n "$NIX_PATH"' >/dev/null
 docker exec "$container" /bin/sh -c 'test "$(stat -c %u:%g /root)" = "0:0" && test "$(stat -c %U /root)" = root' >/dev/null
 
 echo "Docker test passed: ${image}"

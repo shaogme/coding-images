@@ -61,8 +61,11 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@main
 
-      - name: Validate the shared Rust tool lock
-        run: python3 scripts/check_rust_tools_lock.py
+      - name: Install Nix for the native Rust manager build
+        if: startsWith(inputs.image_name, 'rust-') || startsWith(inputs.image_name, 'qemu-rust-')
+        uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
 
       - name: Stage the shared Rust tooling build inputs
         if: startsWith(inputs.image_name, 'rust-') || startsWith(inputs.image_name, 'qemu-rust-')
@@ -70,11 +73,7 @@ jobs:
           CONTEXT: ${{ inputs.context }}
         run: |
           set -Eeuo pipefail
-          mkdir -p "$CONTEXT/.build-tooling/npins"
-          cp tooling/rust-tools.lock.json "$CONTEXT/.build-tooling/rust-tools.lock.json"
-          cp images/rust/tooling/rust.nix "$CONTEXT/.build-tooling/rust.nix"
-          cp images/rust/tooling/install-artifact.sh "$CONTEXT/.build-tooling/install-artifact.sh"
-          cp images/rust/npins/default.nix images/rust/npins/sources.json "$CONTEXT/.build-tooling/npins/"
+          ./scripts/stage_rust_tooling.sh "$CONTEXT"
 
       - name: Enable Docker containerd image store
         uses: docker/setup-docker-action@v4

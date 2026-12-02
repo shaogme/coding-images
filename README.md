@@ -32,20 +32,16 @@ runtime DAG 继承。上游 base 提供 Nix、`container-init`、`dev-env`、基
 `jq`、ripgrep、`bubblewrap`、`rsync`、`direnv` 和 `nix-direnv` 等共享工具。
 `images/npins/**` 在对应镜像层通过 Nix profile 安装 npins。
 
-Rust 系列工具版本只记录在 [tooling/rust-tools.lock.json](tooling/rust-tools.lock.json)：
+Rust 系列工具由 [tooling/rust-tools.toml](tooling/rust-tools.toml) 声明期望版本、
+工具命令、Rust components、targets 和镜像 profile；[tooling/rust-tools.lock.json](tooling/rust-tools.lock.json)
+是 manager 生成的完整解析结果，包含固定 artifact URL 与 SHA-256。镜像通过独立
+`rust-tool` manager 安装并验证 Rust stable/nightly、Rustup CLI 和预编译工具。manager
+不会运行 `cargo-binstall`，也不会回退到源码编译。QEMU、debugger、Zig 等普通系统工具
+仍由对应镜像的 Nix profile 提供。
 
-- stable/nightly 版本、components 和 targets 由锁文件驱动的 Nix toolchain derivation 提供。
-- `cargo-binstall` 使用统一 lock 中记录的上游 amd64/arm64 release 二进制及 SHA-256；
-  `wasm-pack`、`wasm-bindgen-cli`、`wasmi_cli`、`sccache`、`cross` 和
-  `cargo-zigbuild` 统一由 `cargo-binstall` 按锁定版本安装，并限制为预构建策略，禁用源码编译回退；
-  WASM 工具和 `sccache` 明确选择 musl 目标。
-- 其余锁中标记为 Cargo crate 的 CLI 按精确版本由 `cargo-binstall` 安装。
-- QEMU、debugger、Zig 等普通系统工具随镜像引用的 nixpkgs pin 版本变化。
-
-Rust 工具锁由 `.github/workflows/update-lock.yml` 定期或手动刷新，并通过 pull request
-供 review。Workflow 同步 Rust toolchain、Cargo crate 版本、`cargo-binstall` release
-artifact URL/SHA-256 与对应 npins source revision；镜像 CI 验证两个架构可取得并运行锁定版本。
-流程见 [tooling/README.md](tooling/README.md)。
+`.github/workflows/update-lock.yml` 定期或手动按 config 更新 lock，并创建 pull request
+供 review。镜像构建和 Docker 集成测试会在 amd64、arm64 上验证已锁定的命令和 toolchains。
+manager 的 crate 检查与 lock 离线校验见 [tooling/README.md](tooling/README.md)。
 
 所有镜像继续使用 `/etc/dev-env/profiles.d` 下的受信任 TOML profile，并通过
 `extends` 合并 common、Podman、Rust、WASM、QEMU 等环境。Bootstrap profile 负责目录、
@@ -105,8 +101,10 @@ RUN nix profile add nixpkgs#your-tool
 
 ## 本地构建
 
-`scripts/build_local.sh` 会按 runtime DAG 拉取父镜像、暂存 Rust lock/source set，
-然后只构建 runtime 镜像：
+`scripts/build_local.sh` 会先准备基础镜像，再按 runtime DAG 使用本地架构 tag 传递父镜像，
+暂存 Rust manager、config 和 lock，然后只构建 runtime 镜像。这样每个父镜像只需准备一次，
+不会在每个派生层重复从 GHCR 拉取；输出同时带有 `local/coding-images/<name>:<arch>` 和配置的
+`REPO_PREFIX/<name>:latest` tag：
 
 ```bash
 ./scripts/build_local.sh common
@@ -128,13 +126,16 @@ Coding Images 本地输出 tag 前缀。
 ## CI 与验证
 
 GitHub Actions 根据 runtime DAG 构建并发布 amd64/arm64 镜像。`push=false` 时，父 runtime
-通过校验过的临时 archive 传递。版本锁校验和 Rust source revision 校验在构建流程中运行。
+通过校验过的临时 archive 传递。Rust manager workspace 门禁和 config/lock 离线校验在构建流程中运行。
 
 常用镜像集成测试：
 
 ```bash
-python3 scripts/check_rust_tools_lock.py
-env -u LD_LIBRARY_PATH nix-shell -p npins --run 'npins -d images/rust/npins verify'
+cargo fmt --manifest-path tooling/rust-tool/Cargo.toml --all -- --check
+cargo clippy --manifest-path tooling/rust-tool/Cargo.toml --workspace --all-targets -- -D warnings
+cargo test --manifest-path tooling/rust-tool/Cargo.toml --workspace --locked
+cargo run --manifest-path tooling/rust-tool/Cargo.toml --locked -p rust-tool-cli -- \
+  --config tooling/rust-tools.toml --lock tooling/rust-tools.lock.json lock check
 ./images/common/tests/docker.sh
 ./images/rust/common/tests/docker.sh
 ./images/rust/wasm/tests/docker.sh
@@ -152,8 +153,8 @@ env -u LD_LIBRARY_PATH nix-shell -p npins --run 'npins -d images/rust/npins veri
 
 ```text
 images/                 # common、Podman、npins、Rust 和 QEMU runtime 镜像
-tooling/                # 唯一 Rust 工具版本锁及维护说明
-scripts/                # 镜像 DAG 发现、本地构建和 lock 校验
+tooling/                # Rust manager workspace、config、lock 和维护说明
+scripts/                # 镜像 DAG 发现、本地构建和 Rust tooling staging
 .github/workflows/      # 多架构构建、发布和 Docker 集成测试
 nixos-dockers/          # NixOS base/Podman runtime、container-init 和 dev-env
 ```

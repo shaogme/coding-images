@@ -1,0 +1,117 @@
+manifest-version = "2"
+date = "2026-12-01"
+
+[pkg.rust]
+
+[pkg.rust.target.x86_64-unknown-linux-gnu]
+available = true
+components = [
+  { pkg = "rustc", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "cargo", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "rust-std", target = "x86_64-unknown-linux-gnu" },
+]
+extensions = [
+  { pkg = "miri-preview", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "clippy-preview", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "rustfmt-preview", target = "x86_64-unknown-linux-gnu" },
+  { pkg = "rust-src", target = "*" },
+]
+
+[pkg.rust.target.aarch64-unknown-linux-gnu]
+available = true
+components = [
+  { pkg = "rustc", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "cargo", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "rust-std", target = "aarch64-unknown-linux-gnu" },
+]
+extensions = [
+  { pkg = "miri-preview", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "clippy-preview", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "rustfmt-preview", target = "aarch64-unknown-linux-gnu" },
+  { pkg = "rust-src", target = "*" },
+]
+
+[pkg.rustc]
+version = "1.92.0-nightly (abc123 2026-12-01)"
+
+[pkg.rustc.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustc-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rustc.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustc-aarch64-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.cargo]
+
+[pkg.cargo.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/cargo-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.cargo.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/cargo-aarch64-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-std]
+
+[pkg.rust-std.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rust-std-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-std.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rust-std-aarch64-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-std.target.wasm32-unknown-unknown]
+available = true
+url = "https://static.rust-lang.org/dist/rust-std-wasm32-unknown-unknown-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.miri-preview]
+
+[pkg.miri-preview.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/miri-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.miri-preview.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/miri-aarch64-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.clippy-preview]
+
+[pkg.clippy-preview.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/clippy-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.clippy-preview.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/clippy-aarch64-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rustfmt-preview]
+
+[pkg.rustfmt-preview.target.x86_64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustfmt-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rustfmt-preview.target.aarch64-unknown-linux-gnu]
+available = true
+url = "https://static.rust-lang.org/dist/rustfmt-aarch64-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+[pkg.rust-src]
+
+[pkg.rust-src.target."*"]
+available = true
+url = "https://static.rust-lang.org/dist/rust-src-nightly.tar.xz"
+hash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

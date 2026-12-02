@@ -8,41 +8,18 @@ WORKDIR /workspace
 COPY .build-tooling /tmp/coding-tooling
 
 RUN set -eu; \
-    check_version() { \
-        program="$1"; expected="$2"; shift 2; \
-        output="$("$@")" || { status=$?; printf 'Version probe for %s failed with status %s\n' "$program" "$status" >&2; return "$status"; }; \
-        actual="$(printf '%s\n' "$output" | grep -Eo '(^|[^[:alnum:].])v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?([^[:alnum:].]|$)' | head -n 1 | sed -E 's/^[^0-9]*//; s/[^0-9A-Za-z.+-]*$//')"; \
-        if [ "$actual" != "$expected" ]; then \
-            printf 'Version mismatch for %s: expected %s, got %s\n' "$program" "$expected" "${actual:-unrecognized}" >&2; \
-            return 1; \
-        fi; \
-    }; \
-    nix profile add nixpkgs#gnutar nixpkgs#gzip nixpkgs#xz nixpkgs#findutils; \
-    toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix wasmToolchains)"; \
-    nix profile add "$toolchains"; \
-    export BINSTALL_NO_CONFIRM=true BINSTALL_DISABLE_TELEMETRY=true; \
-    case "$(uname -m)" in \
-        x86_64|amd64) target_arch=x86_64 ;; \
-        aarch64|arm64) target_arch=aarch64 ;; \
-        *) echo "Unsupported target architecture: $(uname -m)" >&2; exit 2 ;; \
-    esac; \
-    jq -r '.tools | to_entries[] | select((.key == "wasm-pack" or .key == "wasm-bindgen-cli" or .key == "wasmi_cli") and .value.provider == "cargo-binstall") | [.value.crate, .value.version, (.value.strategies | join(",")), .value.targetLibc, (.value.binstall.pkgUrl // ""), (.value.binstall.pkgFmt // ""), (.value.binstall.binDir // "")] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
-    while IFS="$(printf '\t')" read -r crate version strategies target_libc pkg_url pkg_fmt bin_dir; do \
-        target="${target_arch}-unknown-linux-${target_libc}"; \
-        if [ -n "$pkg_url" ]; then \
-            cargo-binstall --target "$target" --strategies "$strategies" --pkg-url "$pkg_url" --pkg-fmt "$pkg_fmt" --bin-dir "$bin_dir" --root /usr/local "${crate}@${version}"; \
-        else \
-            cargo-binstall --target "$target" --strategies "$strategies" --root /usr/local "${crate}@${version}"; \
-        fi; \
-    done; \
-    jq -r '.tools | to_entries[] | select(.key == "wasm-pack" or .key == "wasm-bindgen-cli" or .key == "wasmi_cli") | [.key, .value.version, (.value.commands | join(","))] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
-    while IFS="$(printf '\t')" read -r name version commands; do \
-        IFS=,; \
-        for command in $commands; do \
-            check_version "$command" "$version" "$command" --version; \
-        done; \
-        unset IFS; \
-    done
+    /tmp/coding-tooling/rust-tool install \
+      --config /tmp/coding-tooling/rust-tools.toml \
+      --lock /tmp/coding-tooling/rust-tools.lock.json \
+      --profile rust-wasm \
+      --prefix /usr/local \
+      --rustup-home /data/rustup; \
+    /tmp/coding-tooling/rust-tool verify \
+      --config /tmp/coding-tooling/rust-tools.toml \
+      --lock /tmp/coding-tooling/rust-tools.lock.json \
+      --profile rust-wasm \
+      --prefix /usr/local \
+      --rustup-home /data/rustup
 
 # Install WebAssembly and headless browser testing packages via nix profile.
 RUN nix profile add \

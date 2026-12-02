@@ -1,0 +1,16 @@
+[package]
+name = "rust-tool-config"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Validated TOML configuration for the rust-tool manager"
+
+[dependencies]
+rust-tool-model = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,22 @@
+[package]
+name = "rust-tool-binstall"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Cargo binstall metadata and prebuilt artifact resolution"
+
+[dependencies]
+cfg-expr = { workspace = true, features = ["targets"] }
+flate2 = { workspace = true }
+rust-tool-model = { workspace = true }
+serde = { workspace = true }
+semver = { workspace = true }
+tar = { workspace = true }
+target-lexicon = { workspace = true }
+thiserror = { workspace = true }
+toml = { workspace = true }
+url = { workspace = true }
+
+[lints]
+workspace = true

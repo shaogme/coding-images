@@ -54,8 +54,16 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@main
-      - name: Validate the shared Rust tool lock
-        run: python3 scripts/check_rust_tools_lock.py
+      - name: Install the manager MSRV
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.90.0
+      - name: Validate the Rust tool lock offline
+        run: |
+          cargo run --manifest-path tooling/rust-tool/Cargo.toml --locked -p rust-tool-cli -- \
+            --config tooling/rust-tools.toml \
+            --lock tooling/rust-tools.lock.json \
+            lock check
       - name: Determine parameters
         id: set-params
         env:

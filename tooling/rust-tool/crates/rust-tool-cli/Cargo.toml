@@ -1,0 +1,29 @@
+[package]
+name = "rust-tool-cli"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Command-line interface for the rust-tool manager"
+
+[[bin]]
+name = "rust-tool"
+path = "src/main.rs"
+
+[dependencies]
+clap = { workspace = true }
+rust-tool-config = { workspace = true }
+rust-tool-installer = { workspace = true }
+rust-tool-lock = { workspace = true }
+rust-tool-model = { workspace = true }
+rust-tool-net = { workspace = true }
+rust-tool-resolver = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

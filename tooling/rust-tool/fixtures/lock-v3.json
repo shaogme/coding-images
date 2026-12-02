@@ -1,0 +1,87 @@
+{
+  "schemaVersion": 3,
+  "configDigest": "sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  "generatedAt": "2026-11-30T09:00:00Z",
+  "hostTargets": [
+    "x86_64-unknown-linux-gnu",
+    "aarch64-unknown-linux-gnu"
+  ],
+  "toolchains": {
+    "stable": {
+      "version": "1.80.0",
+      "compilerVersion": "1.80.0",
+      "manifest": {
+        "url": "https://static.rust-lang.org/dist/channel-rust-1.80.0.toml",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "hosts": {
+        "aarch64-unknown-linux-gnu": {
+          "components": {
+            "cargo": {
+              "url": "https://static.rust-lang.org/dist/aarch64/cargo.tar.xz",
+              "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+            },
+            "rust-std": {
+              "url": "https://static.rust-lang.org/dist/aarch64/rust-std.tar.xz",
+              "sha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+            },
+            "rustc": {
+              "url": "https://static.rust-lang.org/dist/aarch64/rustc.tar.xz",
+              "sha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+            }
+          }
+        },
+        "x86_64-unknown-linux-gnu": {
+          "components": {
+            "cargo": {
+              "url": "https://static.rust-lang.org/dist/x86_64/cargo.tar.xz",
+              "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+            },
+            "rust-std": {
+              "url": "https://static.rust-lang.org/dist/x86_64/rust-std.tar.xz",
+              "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff"
+            },
+            "rustc": {
+              "url": "https://static.rust-lang.org/dist/x86_64/rustc.tar.xz",
+              "sha256": "1111111111111111111111111111111111111111111111111111111111111111"
+            }
+          }
+        }
+      },
+      "targets": {},
+      "channelManifest": {
+        "url": "https://static.rust-lang.org/dist/channel-rust-stable.toml",
+        "sha256": "94a0b74d3a604892fc47826357e5cbae30fc4eea695c9f8d38454c9f90da0490"
+      }
+    }
+  },
+  "tools": {
+    "rustup": {
+      "version": "1.29.0",
+      "provider": "rustup-dist",
+      "repository": "rust-lang/rustup",
+      "artifacts": {
+        "aarch64-unknown-linux-gnu": {
+          "version": "1.29.0",
+          "url": "https://static.rust-lang.org/rustup/archive/1.29.0/aarch64-unknown-linux-gnu/rustup-init",
+          "sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+          "format": "raw",
+          "resolution": "rustup-dist",
+          "binaries": {
+            "rustup": "rustup-init"
+          }
+        },
+        "x86_64-unknown-linux-gnu": {
+          "version": "1.29.0",
+          "url": "https://static.rust-lang.org/rustup/archive/1.29.0/x86_64-unknown-linux-gnu/rustup-init",
+          "sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+          "format": "raw",
+          "resolution": "rustup-dist",
+          "binaries": {
+            "rustup": "rustup-init"
+          }
+        }
+      }
+    }
+  }
+}

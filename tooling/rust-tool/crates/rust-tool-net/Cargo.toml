@@ -1,0 +1,20 @@
+[package]
+name = "rust-tool-net"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Bounded, retrying HTTP transport for the rust-tool manager"
+
+[dependencies]
+async-trait = { workspace = true }
+futures-util = { workspace = true }
+reqwest = { workspace = true }
+rust-tool-model = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+url = { workspace = true }
+
+[lints]
+workspace = true

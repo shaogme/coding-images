@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
+SCRIPT_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 REPO_PREFIX="${REPO_PREFIX:-ghcr.io/shaogme/coding-images}"
 BASE_PARENT_IMAGE_OVERRIDE="${BASE_PARENT_IMAGE_OVERRIDE:-}"
 NIXOS_DOCKERS_VERSION="${NIXOS_DOCKERS_VERSION:-latest}"
@@ -39,20 +40,10 @@ ensure_base_tag() {
     fi
 }
 
-stage_rust_tooling() {
-    local context="$1"
-    local staging="$2/.build-tooling"
-    mkdir -p "$staging/npins"
-    cp tooling/rust-tools.lock.json "$staging/rust-tools.lock.json"
-    cp images/rust/tooling/rust.nix "$staging/rust.nix"
-    cp images/rust/tooling/install-artifact.sh "$staging/install-artifact.sh"
-    cp images/rust/npins/default.nix images/rust/npins/sources.json "$staging/npins/"
-    echo "==> staged shared Rust tool lock and npins source set for ${context}"
-}
-
 build_image() {
     local image_name="$1" dockerfile="$2" context="$3" runtime_parent="$4"
-    local runtime_tag="${REPO_PREFIX}/${image_name}:latest"
+    local runtime_tag="local/coding-images/${image_name}:${ARCH}"
+    local public_tag="${REPO_PREFIX}/${image_name}:latest"
     local staged_context
     staged_context="$(mktemp -d "${TMPDIR:-/tmp}/coding-images-${image_name}.XXXXXX")"
     dockerfile="$(realpath "$dockerfile")"
@@ -66,13 +57,14 @@ destination = Path(sys.argv[2])
 shutil.copytree(source, destination, dirs_exist_ok=True, symlinks=True)
 PY
     if [[ "$image_name" == rust-* || "$image_name" == qemu-rust-* ]]; then
-        stage_rust_tooling "$context" "$staged_context"
+        "$SCRIPT_ROOT/scripts/stage_rust_tooling.sh" "$staged_context"
     fi
     echo "==> ${image_name}: runtime"
     if ! "$BUILD_ENGINE" build \
         --platform "$PLATFORM" \
         --target runtime \
         --tag "$runtime_tag" \
+        --tag "$public_tag" \
         --file "$dockerfile" \
         --build-arg "NIXOS_DOCKERS_VERSION=${NIXOS_DOCKERS_VERSION}" \
         --build-arg "RUNTIME_PARENT_IMAGE=${runtime_parent}" \

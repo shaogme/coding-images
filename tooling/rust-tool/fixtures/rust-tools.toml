@@ -1,0 +1,296 @@
+schema-version = 1
+supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+[toolchains.stable]
+track = "stable"
+components = ["clippy", "rust-src", "rustfmt"]
+
+[toolchains.nightly]
+track = "nightly"
+components = ["clippy", "miri", "rust-src", "rustfmt"]
+
+[profiles.rust-common]
+toolchains = ["stable", "nightly"]
+rust-targets = []
+
+[profiles.rust-wasm]
+toolchains = ["stable", "nightly"]
+rust-targets = ["wasm32-unknown-unknown"]
+
+[profiles.rust-cross]
+toolchains = ["stable", "nightly"]
+rust-targets = []
+
+[profiles.qemu-rust-common]
+toolchains = ["stable", "nightly"]
+rust-targets = []
+
+[profiles.qemu-rust-cross]
+toolchains = ["stable", "nightly"]
+rust-targets = []
+
+[tools.cargo-binstall]
+kind = "github-release"
+repository = "cargo-bins/cargo-binstall"
+version = "1.29.0"
+commands = ["cargo-binstall"]
+profiles = ["rust-common", "rust-wasm", "rust-cross", "qemu-rust-common", "qemu-rust-cross"]
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+artifact-libc = "musl"
+
+[tools.cargo-binstall.version-probe]
+argv = ["cargo-binstall", "-V"]
+parser = "semver-token"
+
+[tools.sccache]
+kind = "cargo-prebuilt"
+crate = "sccache"
+version = "0.20.1"
+commands = ["sccache"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+artifact-libc = "musl"
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.sccache.binstall]
+pkg-url = "https://github.com/mozilla/sccache/releases/download/v{version}/sccache-v{version}-{target}.tar.gz"
+pkg-fmt = "tar.gz"
+bin-dir = "sccache-v{version}-{target}/{bin}"
+
+[tools.sccache.version-probe]
+argv = ["sccache", "--version"]
+parser = "semver-token"
+
+[tools.cargo-deny]
+kind = "cargo-prebuilt"
+crate = "cargo-deny"
+version = "0.22.2"
+commands = ["cargo-deny"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+artifact-libc = "musl"
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-deny.version-probe]
+argv = ["cargo-deny", "--version"]
+parser = "semver-token"
+
+[tools.cargo-nextest]
+kind = "cargo-prebuilt"
+crate = "cargo-nextest"
+version = "0.9.152"
+commands = ["cargo-nextest"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-nextest.version-probe]
+argv = ["cargo-nextest", "--version"]
+parser = "semver-token"
+
+[tools.cargo-edit]
+kind = "cargo-prebuilt"
+crate = "cargo-edit"
+version = "0.13.14"
+commands = ["cargo-add", "cargo-rm", "cargo-upgrade"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-edit.version-probe]
+argv = ["cargo", "upgrade", "--version"]
+parser = "semver-token"
+
+[tools.cargo-sweep]
+kind = "cargo-prebuilt"
+crate = "cargo-sweep"
+version = "0.8.0"
+commands = ["cargo-sweep"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-sweep.version-probe]
+argv = ["cargo-sweep", "--version"]
+parser = "semver-token"
+
+[tools.cargo-geiger]
+kind = "cargo-prebuilt"
+crate = "cargo-geiger"
+version = "0.14.0"
+commands = ["cargo-geiger"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-geiger.version-probe]
+argv = ["cargo-geiger", "--version"]
+parser = "semver-token"
+
+[tools.cargo-audit]
+kind = "cargo-prebuilt"
+crate = "cargo-audit"
+version = "0.23.0"
+commands = ["cargo-audit"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-audit.version-probe]
+argv = ["cargo-audit", "--version"]
+parser = "semver-token"
+
+[tools.flamegraph]
+kind = "cargo-prebuilt"
+crate = "flamegraph"
+version = "0.6.15"
+commands = ["flamegraph"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.flamegraph.version-probe]
+argv = ["flamegraph", "--version"]
+parser = "semver-token"
+
+[tools.samply]
+kind = "cargo-prebuilt"
+crate = "samply"
+version = "0.13.1"
+commands = ["samply"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.samply.version-probe]
+argv = ["samply", "--version"]
+parser = "semver-token"
+
+[tools.cargo-show-asm]
+kind = "cargo-prebuilt"
+crate = "cargo-show-asm"
+version = "0.2.65"
+commands = ["cargo-asm"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-show-asm.version-probe]
+argv = ["cargo-asm", "--version"]
+parser = "semver-token"
+
+[tools.cargo-expand]
+kind = "cargo-prebuilt"
+crate = "cargo-expand"
+version = "1.0.128"
+commands = ["cargo-expand"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-expand.version-probe]
+argv = ["cargo-expand", "--version"]
+parser = "semver-token"
+
+[tools.cargo-bloat]
+kind = "cargo-prebuilt"
+crate = "cargo-bloat"
+version = "0.12.1"
+commands = ["cargo-bloat"]
+profiles = ["rust-common", "qemu-rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-bloat.version-probe]
+argv = ["cargo", "bloat", "--version"]
+parser = "semver-token"
+
+[tools.wasm-pack]
+kind = "cargo-prebuilt"
+crate = "wasm-pack"
+version = "0.15.1"
+commands = ["wasm-pack"]
+profiles = ["rust-wasm"]
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+artifact-libc = "musl"
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.wasm-pack.version-probe]
+argv = ["wasm-pack", "--version"]
+parser = "semver-token"
+
+[tools.wasm-bindgen-cli]
+kind = "cargo-prebuilt"
+crate = "wasm-bindgen-cli"
+version = "0.2.130"
+commands = ["wasm-bindgen", "wasm-bindgen-test-runner"]
+profiles = ["rust-wasm"]
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+artifact-libc = "musl"
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.wasm-bindgen-cli.binstall]
+pkg-url = "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/{version}/wasm-bindgen-{version}-{target}.tar.gz"
+pkg-fmt = "tar.gz"
+bin-dir = "wasm-bindgen-{version}-{target}/{bin}"
+
+[tools.wasm-bindgen-cli.version-probe]
+argv = ["wasm-bindgen", "--version"]
+parser = "semver-token"
+
+[tools.wasmi_cli]
+kind = "cargo-prebuilt"
+crate = "wasmi_cli"
+version = "2.0.4"
+commands = ["wasmi"]
+profiles = ["rust-wasm"]
+targets = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"]
+artifact-libc = "musl"
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.wasmi_cli.binstall]
+pkg-url = "https://github.com/wasmi-labs/wasmi/releases/download/v{version}/wasmi-v{version}-{target-arch}-{target-libc}-full.tar.xz"
+pkg-fmt = "txz"
+bin-dir = "wasmi-v{version}-{target-arch}-{target-libc}-full/{bin}"
+
+[tools.wasmi_cli.version-probe]
+argv = ["wasmi", "--version"]
+parser = "semver-token"
+
+[tools.cross]
+kind = "cargo-prebuilt"
+crate = "cross"
+version = "0.2.5"
+commands = ["cross"]
+profiles = ["rust-cross", "qemu-rust-cross"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cross.version-probe]
+argv = ["cross", "--version"]
+parser = "semver-token"
+
+[tools.cargo-zigbuild]
+kind = "cargo-prebuilt"
+crate = "cargo-zigbuild"
+version = "0.24.1"
+commands = ["cargo-zigbuild"]
+profiles = ["rust-cross", "qemu-rust-cross"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+strategies = ["crate-metadata", "quick-install"]
+
+[tools.cargo-zigbuild.version-probe]
+argv = ["cargo-zigbuild", "--version"]
+parser = "semver-token"
+
+[tools.rustup]
+kind = "rustup-dist"
+repository = "rust-lang/rustup"
+version = "latest-stable"
+commands = ["rustup"]
+profiles = ["rust-common", "rust-wasm", "rust-cross", "qemu-rust-common", "qemu-rust-cross"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+[tools.rustup.version-probe]
+argv = ["rustup", "--version"]
+parser = "semver-token"

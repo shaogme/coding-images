@@ -1,0 +1,35 @@
+[package]
+name = "rust-tool-resolver"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Provider resolution and atomic lock updates for the rust-tool manager"
+
+[dependencies]
+futures-util = { workspace = true }
+flate2 = { workspace = true }
+hex = { workspace = true }
+rust-tool-binstall = { workspace = true }
+rust-tool-config = { workspace = true }
+rust-tool-lock = { workspace = true }
+rust-tool-model = { workspace = true }
+rust-tool-net = { workspace = true }
+rust-tool-rust-dist = { workspace = true }
+semver = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tar = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+zip = { workspace = true }
+xz2 = { workspace = true }
+
+[dev-dependencies]
+async-trait = { workspace = true }
+
+[lints]
+workspace = true

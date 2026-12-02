@@ -10,11 +10,11 @@ on:
       - "tooling/**"
       - "nixos-dockers/docs/npins/**"
       - "scripts/build_local.sh"
-      - "scripts/check_rust_tools_lock.py"
-      - "scripts/update_rust_tools_lock.py"
+      - "scripts/stage_rust_tooling.sh"
       - "test/**"
       - ".github/workflows/docker-test.yml"
       - ".github/workflows/update-lock.yml"
+      - ".github/workflows/rust-tool.yml"
   push:
     branches:
       - main
@@ -23,24 +23,32 @@ on:
       - "tooling/**"
       - "nixos-dockers/docs/npins/**"
       - "scripts/build_local.sh"
-      - "scripts/check_rust_tools_lock.py"
-      - "scripts/update_rust_tools_lock.py"
+      - "scripts/stage_rust_tooling.sh"
       - "test/**"
       - ".github/workflows/docker-test.yml"
       - ".github/workflows/update-lock.yml"
+      - ".github/workflows/rust-tool.yml"
 
 permissions:
   contents: read
 
 jobs:
   rust_tool_lock:
-    name: Validate Rust tool versions and source pins
+    name: Validate Rust tool config and lock
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
         uses: actions/checkout@main
-      - name: Validate lock structure and npins revisions
-        run: python3 scripts/check_rust_tools_lock.py
+      - name: Install the manager MSRV
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.90.0
+      - name: Validate the lock offline
+        run: |
+          cargo run --manifest-path tooling/rust-tool/Cargo.toml --locked -p rust-tool-cli -- \
+            --config tooling/rust-tools.toml \
+            --lock tooling/rust-tools.lock.json \
+            lock check
 
   image:
     name: ${{ matrix.target }}
@@ -81,6 +89,12 @@ jobs:
           sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
           docker system prune --all --force --volumes
           df -h /
+
+      - name: Install Nix for Rust manager staging
+        if: startsWith(matrix.target, 'rust-') || startsWith(matrix.target, 'qemu-rust-') || matrix.target == 'npins-rust'
+        uses: cachix/install-nix-action@v31
+        with:
+          nix_path: nixpkgs=channel:nixos-unstable
 
       - name: Build image and its local ancestors
         env:

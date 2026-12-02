@@ -1,0 +1,20 @@
+[package]
+name = "rust-tool-lock"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Versioned lockfile storage and validation for the rust-tool manager"
+
+[dependencies]
+hex = { workspace = true }
+rust-tool-config = { workspace = true }
+rust-tool-model = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+
+[lints]
+workspace = true

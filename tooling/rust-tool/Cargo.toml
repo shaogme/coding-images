@@ -1,0 +1,58 @@
+[workspace]
+members = [
+    "crates/rust-tool-model",
+    "crates/rust-tool-config",
+    "crates/rust-tool-lock",
+    "crates/rust-tool-binstall",
+    "crates/rust-tool-rust-dist",
+    "crates/rust-tool-net",
+    "crates/rust-tool-resolver",
+    "crates/rust-tool-installer",
+    "crates/rust-tool-cli",
+]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+
+[workspace.dependencies]
+rust-tool-model = { path = "crates/rust-tool-model" }
+rust-tool-config = { path = "crates/rust-tool-config" }
+rust-tool-lock = { path = "crates/rust-tool-lock" }
+rust-tool-binstall = { path = "crates/rust-tool-binstall" }
+rust-tool-rust-dist = { path = "crates/rust-tool-rust-dist" }
+rust-tool-net = { path = "crates/rust-tool-net" }
+rust-tool-resolver = { path = "crates/rust-tool-resolver" }
+rust-tool-installer = { path = "crates/rust-tool-installer" }
+
+async-trait = "0.1"
+cfg-expr = "0.20"
+clap = { version = "4", features = ["derive"] }
+flate2 = "1"
+futures-util = "0.3"
+hex = "0.4"
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls", "stream"] }
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tar = "0.4"
+target-lexicon = "0.13"
+tempfile = "3"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "sync", "time"] }
+toml = { version = "1", features = ["preserve_order"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+url = "2"
+zip = { version = "2.6", default-features = false, features = ["deflate"] }
+xz2 = { version = "0.1", features = ["static"] }
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }

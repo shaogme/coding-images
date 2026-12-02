@@ -8,29 +8,6 @@ WORKDIR /workspace
 COPY .build-tooling /tmp/coding-tooling
 
 RUN set -eu; \
-    check_version() { \
-        program="$1"; expected="$2"; shift 2; \
-        output="$("$@")" || { status=$?; printf 'Version probe for %s failed with status %s\n' "$program" "$status" >&2; return "$status"; }; \
-        actual="$(printf '%s\n' "$output" | grep -Eo '(^|[^[:alnum:].])v?[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?([^[:alnum:].]|$)' | head -n 1 | sed -E 's/^[^0-9]*//; s/[^0-9A-Za-z.+-]*$//')"; \
-        if [ "$actual" != "$expected" ]; then \
-            printf 'Version mismatch for %s: expected %s, got %s\n' "$program" "$expected" "${actual:-unrecognized}" >&2; \
-            return 1; \
-        fi; \
-    }; \
-    check_nightly_channel() { \
-        output="$(cargo +nightly --version)"; \
-        if ! printf '%s\n' "$output" | grep -Eq '(^|[[:space:]])[0-9]+\.[0-9]+\.[0-9]+-nightly([[:space:]]|$)'; then \
-            printf 'Expected a nightly Cargo version, got: %s\n' "$output" >&2; \
-            return 1; \
-        fi; \
-    }; \
-    nix profile add \
-        nixpkgs#coreutils \
-        nixpkgs#curl \
-        nixpkgs#findutils \
-        nixpkgs#gnutar \
-        nixpkgs#gzip \
-        nixpkgs#jq; \
     nix profile add \
         nixpkgs#openssl \
         nixpkgs#valgrind \
@@ -38,41 +15,20 @@ RUN set -eu; \
         nixpkgs#lldb \
         nixpkgs#llvmPackages.llvm \
         nixpkgs#perf \
-        nixpkgs#elfutils; \
-    toolchains="$(nix build --impure --no-link --print-out-paths --file /tmp/coding-tooling/rust.nix toolchains)"; \
-    nix profile add "$toolchains"; \
-    /tmp/coding-tooling/install-artifact.sh cargo-binstall; \
-    export BINSTALL_NO_CONFIRM=true BINSTALL_DISABLE_TELEMETRY=true; \
-    cargo_crates="$(jq -r '.tools | to_entries[] | select(.value.provider == "cargo-binstall" and (.key != "wasm-pack" and .key != "wasm-bindgen-cli" and .key != "wasmi_cli" and .key != "cross" and .key != "cargo-zigbuild")) | [.value.crate, .value.version, ((.value.strategies // ["crate-meta-data", "quick-install"]) | join(",")), (.value.targetLibc // "")] | @tsv' /tmp/coding-tooling/rust-tools.lock.json)"; \
-    printf '%s\n' "$cargo_crates" | while IFS="$(printf '\t')" read -r crate version strategies target_libc; do \
-        if [ -n "$target_libc" ]; then \
-            case "$(uname -m)" in x86_64|amd64) target_arch=x86_64 ;; aarch64|arm64) target_arch=aarch64 ;; *) echo "Unsupported target architecture: $(uname -m)" >&2; exit 2 ;; esac; \
-            cargo-binstall --target "${target_arch}-unknown-linux-${target_libc}" --strategies "$strategies" --root /usr/local "${crate}@${version}"; \
-        else \
-            cargo-binstall --strategies "$strategies" --root /usr/local "${crate}@${version}"; \
-        fi; \
-    done; \
-    stable="$(jq -r '.toolchains.stable.version' /tmp/coding-tooling/rust-tools.lock.json)"; \
-    check_version rustc "$stable" rustc --version; \
-    check_nightly_channel; \
-    check_version cargo-binstall "$(jq -r '.tools["cargo-binstall"].version' /tmp/coding-tooling/rust-tools.lock.json)" cargo-binstall -V; \
-    jq -r '.tools | to_entries[] | select(.value.provider == "cargo-binstall" and (.key != "wasm-pack" and .key != "wasm-bindgen-cli" and .key != "wasmi_cli" and .key != "cross" and .key != "cargo-zigbuild")) | [.key, .value.version, (.value.commands | join(","))] | @tsv' /tmp/coding-tooling/rust-tools.lock.json | \
-    while IFS="$(printf '\t')" read -r name version commands; do \
-        IFS=,; \
-        case "$name" in \
-            cargo-edit) \
-                check_version "$name" "$version" cargo upgrade --version; \
-                for command in $commands; do command -v "$command" >/dev/null; done ;; \
-            cargo-bloat) \
-                check_version "$name" "$version" cargo bloat --version; \
-                command -v cargo-bloat >/dev/null ;; \
-            *) \
-                for command in $commands; do \
-                    check_version "$command" "$version" "$command" --version; \
-                done ;; \
-        esac; \
-        unset IFS; \
-    done
+        nixpkgs#elfutils
+
+RUN /tmp/coding-tooling/rust-tool install \
+      --config /tmp/coding-tooling/rust-tools.toml \
+      --lock /tmp/coding-tooling/rust-tools.lock.json \
+      --profile rust-common \
+      --prefix /usr/local \
+      --rustup-home /data/rustup \
+ && /tmp/coding-tooling/rust-tool verify \
+      --config /tmp/coding-tooling/rust-tools.toml \
+      --lock /tmp/coding-tooling/rust-tools.lock.json \
+      --profile rust-common \
+      --prefix /usr/local \
+      --rustup-home /data/rustup
 
 COPY .config/dev-env.toml /etc/dev-env/profiles.d/30-coding-images-rust.toml
 RUN rm -f /etc/dev-env/default-profile && printf 'coding-images-rust\n' > /etc/dev-env/default-profile

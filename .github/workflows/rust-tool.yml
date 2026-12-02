@@ -1,0 +1,51 @@
+name: Rust Tool Manager
+
+on:
+  pull_request:
+    paths:
+      - "tooling/rust-tool/**"
+      - "tooling/rust-tools.toml"
+      - "tooling/rust-tools.lock.json"
+      - ".github/workflows/rust-tool.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "tooling/rust-tool/**"
+      - "tooling/rust-tools.toml"
+      - "tooling/rust-tools.lock.json"
+      - ".github/workflows/rust-tool.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  workspace:
+    name: Workspace checks and offline lock validation
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install the manager MSRV
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: 1.90.0
+          components: clippy, rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path tooling/rust-tool/Cargo.toml --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --manifest-path tooling/rust-tool/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Run workspace tests
+        run: cargo test --manifest-path tooling/rust-tool/Cargo.toml --workspace --locked
+
+      - name: Check the reviewed tool lock
+        run: |
+          cargo run --manifest-path tooling/rust-tool/Cargo.toml --locked -p rust-tool-cli -- \
+            --config tooling/rust-tools.toml \
+            --lock tooling/rust-tools.lock.json \
+            lock check

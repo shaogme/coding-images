@@ -1,0 +1,21 @@
+schema-version = 1
+supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+[toolchains.stable]
+track = "stable"
+
+[profiles.rust-common]
+toolchains = ["stable"]
+rust-targets = []
+
+[tools.rustup]
+kind = "rustup-dist"
+repository = "rust-lang/rustup"
+version = "latest-stable"
+commands = ["rustup"]
+profiles = ["rust-common"]
+targets = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
+
+[tools.rustup.version-probe]
+argv = ["rustup", "--version"]
+parser = "semver-token"
