@@ -1,81 +1,81 @@
 {
   "schemaVersion": 4,
   "configDigest": "sha256:ee13d0ef57859b94b8aba3e55525bd6fa68e30906c9948883886327599ccc11b",
-  "generatedAt": "2026-12-13T11:46:09Z",
+  "generatedAt": "2026-12-15T00:36:41Z",
   "hostTargets": [
     "aarch64-unknown-linux-gnu",
     "x86_64-unknown-linux-gnu"
   ],
   "toolchains": {
     "nightly": {
-      "version": "nightly-2026-12-13",
+      "version": "nightly-2026-12-14",
       "compilerVersion": "1.102.0-nightly",
       "manifest": {
-        "url": "https://static.rust-lang.org/dist/2026-12-13/channel-rust-nightly.toml",
-        "sha256": "8b49ab90c43f86138d11ef37867fd69227c0dff7cd718d54b0eac40464238d1f"
+        "url": "https://static.rust-lang.org/dist/2026-12-14/channel-rust-nightly.toml",
+        "sha256": "e2d55cba5758dd5f32df14c5d7ede1b30629dbd11bca22186309ae87dff1280b"
       },
       "hosts": {
         "aarch64-unknown-linux-gnu": {
           "components": {
             "cargo": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/cargo-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "8792abe28ed327b4a6fda041560c7875c31e60c283a8cee0d7903c5025432bea"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/cargo-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "c411ccae5b9fe03f770a00f5c2fbfebd8d6c43e76244d759240062227c2a3cb9"
             },
             "clippy": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/clippy-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "7e2c77e017b315e8ad9265a446fa922d653d2a6f413f7d7ababce3780f40f7f3"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/clippy-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "6a25f9af429d807c85fff5f1a14a6f4d1b981e1eba8ba65592df7c783f69d4a7"
             },
             "miri": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/miri-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "db5044de9c239bfb03a7e18a8ff08312de458c4eb517de831d5ee516d64a84a0"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/miri-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "b6015a5a43ac64dee3008d0cdf568f31683a5d87836e92a8e9406618ad6f469a"
             },
             "rust-src": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rust-src-nightly.tar.xz",
-              "sha256": "88c641c341ed60cbcca5f97bbbf442a7d42b258306c2250392989ed11fbd225a"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-src-nightly.tar.xz",
+              "sha256": "4010e1cca8ec03a2cecc64bbab18020ea634678a07bfe5faf88498a73bf364ed"
             },
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rust-std-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "d3e9b68aa13dfffd66111d014b5cffc31410dbaa4300ba804bfe266ff456a5b2"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-std-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "8084fc4e1230a7b5191d2685b87421b6867f30d22d2fdf66a0db73335aec4cf8"
             },
             "rustc": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rustc-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "a774bda2325727e34a668e3fa32bad1fe55d8af62ebee9070d0ef0bf8416fd20"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rustc-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "19d2879de6f4b0a84c9617ec6cb04b03709b5e54ca8704ee869496b5e33183f0"
             },
             "rustfmt": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rustfmt-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "ad8c6d9566bf0e80c0d2093c69bf6017517eaca739512e4c837a47850d70dfea"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rustfmt-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "1a0c40f162d02db1a56a78976fd7f42ecf78b665845fdd96246e1d88bf55be9f"
             }
           }
         },
         "x86_64-unknown-linux-gnu": {
           "components": {
             "cargo": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "09182fb0edfb19061d7e81f55718d239f9ba21188a2642e14c858bcf9117564a"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "3e8492b1f4a39d5b0281c0beb61968c5112d04f467d40006378885d899810d0e"
             },
             "clippy": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/clippy-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "c29a26883dd9f8edaee1ae8d8da8c0b41b1caec7312193a893c3c4a781f26ca6"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/clippy-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "c15758cfd71c37f8e42a7303f3d0b9b49f174dab1ce41f8c06e8a55102505532"
             },
             "miri": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/miri-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "5e032290f87916e7debf7a126ce3dda8789929d722633cddd73cbddb7bf5703f"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/miri-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "3468ed1d151f081883b23a445ba6b258bd98e1f3a95c2a36d303d771e49f6420"
             },
             "rust-src": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rust-src-nightly.tar.xz",
-              "sha256": "88c641c341ed60cbcca5f97bbbf442a7d42b258306c2250392989ed11fbd225a"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-src-nightly.tar.xz",
+              "sha256": "4010e1cca8ec03a2cecc64bbab18020ea634678a07bfe5faf88498a73bf364ed"
             },
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "61cdf024cc1b39038d3abf00ae8b78c365b1b708bd78f547342e344d403b414b"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "7cc59620ec6bb70730186c0a5414950b467feb840fe31477f7a774984b060662"
             },
             "rustc": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "140ae03ea8a3102ea10bb863405d7d67a48f69df9a40f7ce3f385301704041c7"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "5906692598525abe4a3e5bfa022aeec9dee0de0b825401b547b4f17b099bb38f"
             },
             "rustfmt": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "8f4968c1ebb6c8e2e09880ce729310097a097459315e587e51098f8fb57ea237"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "378a465a699deb9cdbd328d2d6c4a68a212054597f13f67b26e2d0263d6cb42b"
             }
           }
         }
@@ -84,8 +84,8 @@
         "wasm32-unknown-unknown": {
           "components": {
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-13/rust-std-nightly-wasm32-unknown-unknown.tar.xz",
-              "sha256": "01970c5999093491c86b176f5030d8936c4a0058e5a035c0b74a9f4ffe37ac62"
+              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-std-nightly-wasm32-unknown-unknown.tar.xz",
+              "sha256": "46b9b2729d115e150ba81d8559382db4f154f801a206667316084d8ce746a0b4"
             }
           }
         }
@@ -234,7 +234,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.12.1",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-bloat-0.12.1/cargo-bloat-0.12.1-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "54785f96e2318f6ecd3bbe5a1ba95ea84b1adefded9a185ebc41e171eb9543bf",
+          "sha256": "27c05db572ba9ef1710722c6587087454f5c3fcb4d03d6f7cda52e49d94749c8",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -244,7 +244,7 @@
         "x86_64-unknown-linux-gnu": {
           "version": "0.12.1",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-bloat-0.12.1/cargo-bloat-0.12.1-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "7686e175b36901425cc5ab7341ea0f0548ba49913ed83bd4c5ac77bfab711bce",
+          "sha256": "35cb5e233f23ba6b9d3e3e5a8e4bbf9130430f3c539cf215cc66948366db34f8",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -290,7 +290,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.13.14",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-edit-0.13.14/cargo-edit-0.13.14-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "a595e32ad921f2c1f0c2b0a980a25270edce0f3e9261081e7635a13f2b9d9658",
+          "sha256": "d04146eaaef09c19b520e6f6e39a659d07d33c5130a9d41881ffeae2a87a9e35",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -302,7 +302,7 @@
         "x86_64-unknown-linux-gnu": {
           "version": "0.13.14",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-edit-0.13.14/cargo-edit-0.13.14-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "11e67ae99026dd9c5a43f31d59558bbffc0ca6bd08a28b22b0f991b86669e70b",
+          "sha256": "87045aae8909b44308889b98362a80dba532d72e4e00c058486a83aa909b3d80",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -360,7 +360,7 @@
         "x86_64-unknown-linux-gnu": {
           "version": "0.14.0",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-geiger-0.14.0/cargo-geiger-0.14.0-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "f17ca5c42665d045290e0db57e3ca66dbcdb25a77a279dce275cb2e489dc3814",
+          "sha256": "2a210e377cc38703b8aaa13392ceceea7e403940ebb282fac7cd6870c36949e6",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -370,15 +370,15 @@
       }
     },
     "cargo-nextest": {
-      "version": "0.9.152",
+      "version": "0.9.154",
       "provider": "cargo-prebuilt",
       "crate": "cargo-nextest",
-      "crateChecksum": "19ce45bd1581333c6775e906763f3ad6facb99289c42d233163e69cb8693503f",
+      "crateChecksum": "cfe8c329bf4a673ef44ddf0b3de5d1e1e0244c7dd2292580639f55e7b155dc50",
       "artifacts": {
         "aarch64-unknown-linux-gnu": {
-          "version": "0.9.152",
-          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "ca1f81a5b86533eb45ab97e0064aa88e925e53aab9a698ca6331a7cad1f85f07",
+          "version": "0.9.154",
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "991bd6d0abb41769429936b95e3ae3f925e61a6098cc205d73aca3b1bffabe80",
           "format": "tar.gz",
           "resolution": "crate-metadata",
           "binaries": {
@@ -386,9 +386,9 @@
           }
         },
         "x86_64-unknown-linux-gnu": {
-          "version": "0.9.152",
-          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.152/cargo-nextest-0.9.152-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "d039b43c3e0958441b6ad0a39c8884d018b3d2e8fb9928f209074b1100b5e17a",
+          "version": "0.9.154",
+          "url": "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-0.9.154/cargo-nextest-0.9.154-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31",
           "format": "tar.gz",
           "resolution": "crate-metadata",
           "binaries": {
@@ -434,7 +434,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.8.0",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-sweep-0.8.0/cargo-sweep-0.8.0-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "0195067365322216512f2ccfd1af17883bde82ab19fdaaac068f33fa480c1c60",
+          "sha256": "87145901e513ffbbd31d85028845b0ce3db10e807df7317230aa216d8c4663bd",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -444,7 +444,7 @@
         "x86_64-unknown-linux-gnu": {
           "version": "0.8.0",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-sweep-0.8.0/cargo-sweep-0.8.0-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "f34ad456dd2b0eddd0980c5d9b573e3b2aa71578af934b95bb355ee352f2e0d5",
+          "sha256": "b951b96c23caca925f2ce42f83e8462cdb310763e47515f6c4c2ad239b71a54a",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -490,7 +490,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.2.5",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cross-0.2.5/cross-0.2.5-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "fad4699b43a25aae1954eff56611c8355ca36fc15c2e1b7f49e237ea539c7b17",
+          "sha256": "41f712d69e23866815f533d23199b9be832df72c7f3805186156c9e04d2ab2fd",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -528,7 +528,7 @@
         "x86_64-unknown-linux-gnu": {
           "version": "0.6.15",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/flamegraph-0.6.15/flamegraph-0.6.15-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "3655f8942838327ffc19a30d0ab9a836d7ef4b4cc3f3f5687d22b4ae3b7d300c",
+          "sha256": "0f2b97584c508a6d73a9f2c80bd889ab9475ae1327f1055030ba2900cbc957e7",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
