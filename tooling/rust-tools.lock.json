@@ -1,81 +1,81 @@
 {
   "schemaVersion": 4,
   "configDigest": "sha256:ee13d0ef57859b94b8aba3e55525bd6fa68e30906c9948883886327599ccc11b",
-  "generatedAt": "2026-12-15T00:36:41Z",
+  "generatedAt": "2026-12-19T20:56:21Z",
   "hostTargets": [
     "aarch64-unknown-linux-gnu",
     "x86_64-unknown-linux-gnu"
   ],
   "toolchains": {
     "nightly": {
-      "version": "nightly-2026-12-14",
-      "compilerVersion": "1.102.0-nightly",
+      "version": "nightly-2026-12-19",
+      "compilerVersion": "1.103.0-nightly",
       "manifest": {
-        "url": "https://static.rust-lang.org/dist/2026-12-14/channel-rust-nightly.toml",
-        "sha256": "e2d55cba5758dd5f32df14c5d7ede1b30629dbd11bca22186309ae87dff1280b"
+        "url": "https://static.rust-lang.org/dist/2026-12-19/channel-rust-nightly.toml",
+        "sha256": "a30b130a281e1117b626b0255af5207c3bb1d9b0777db1199695f722001411a6"
       },
       "hosts": {
         "aarch64-unknown-linux-gnu": {
           "components": {
             "cargo": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/cargo-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "c411ccae5b9fe03f770a00f5c2fbfebd8d6c43e76244d759240062227c2a3cb9"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/cargo-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "67fa051a91b823c2c5818657d6bffec14cd4ed13d898950ffd0374da0dd4bc5f"
             },
             "clippy": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/clippy-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "6a25f9af429d807c85fff5f1a14a6f4d1b981e1eba8ba65592df7c783f69d4a7"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/clippy-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "60f60399b663e335b28fbb62397840b64650c3d7bf76a4f1631fbf5fd886c29c"
             },
             "miri": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/miri-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "b6015a5a43ac64dee3008d0cdf568f31683a5d87836e92a8e9406618ad6f469a"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/miri-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "e5a8dad03850a0403d2501ab2bcda8aa42855980219e4ebb825935310ecc7173"
             },
             "rust-src": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-src-nightly.tar.xz",
-              "sha256": "4010e1cca8ec03a2cecc64bbab18020ea634678a07bfe5faf88498a73bf364ed"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rust-src-nightly.tar.xz",
+              "sha256": "b64d76fe344f60073d86f5215e77fe025e4cd75d5ab917c3242475b6a4767fc3"
             },
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-std-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "8084fc4e1230a7b5191d2685b87421b6867f30d22d2fdf66a0db73335aec4cf8"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rust-std-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "2a8615adf91a347d6a45e32a0497aa08fa0428994a84a28431e002e3d5e74a01"
             },
             "rustc": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rustc-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "19d2879de6f4b0a84c9617ec6cb04b03709b5e54ca8704ee869496b5e33183f0"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rustc-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "ec17809113fad3688dbf75d3200c34c4d2fa9523bddcb46ddc1069577b89a67d"
             },
             "rustfmt": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rustfmt-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "1a0c40f162d02db1a56a78976fd7f42ecf78b665845fdd96246e1d88bf55be9f"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rustfmt-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "a396f6533c6e22ebf79891920e365902f951875ca66e973dfb7016bfdaaa2fdb"
             }
           }
         },
         "x86_64-unknown-linux-gnu": {
           "components": {
             "cargo": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "3e8492b1f4a39d5b0281c0beb61968c5112d04f467d40006378885d899810d0e"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "40e99025262fa5d5c3ef85a958d18f0c4b8a50877d2d6b097b5c4a19c0b69b50"
             },
             "clippy": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/clippy-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "c15758cfd71c37f8e42a7303f3d0b9b49f174dab1ce41f8c06e8a55102505532"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/clippy-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "c3c338e5f1188a26dbdc85de47471af8c56263fc72e8ec82a57ca2b0624e6d29"
             },
             "miri": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/miri-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "3468ed1d151f081883b23a445ba6b258bd98e1f3a95c2a36d303d771e49f6420"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/miri-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "59a54a68b0cff26121b812b262d2d3061ff2ac38811742f5399e90aaa644dcf8"
             },
             "rust-src": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-src-nightly.tar.xz",
-              "sha256": "4010e1cca8ec03a2cecc64bbab18020ea634678a07bfe5faf88498a73bf364ed"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rust-src-nightly.tar.xz",
+              "sha256": "b64d76fe344f60073d86f5215e77fe025e4cd75d5ab917c3242475b6a4767fc3"
             },
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "7cc59620ec6bb70730186c0a5414950b467feb840fe31477f7a774984b060662"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "8a34278402257f19a02a65c989025c023d159f5959efef4c89818277673cee74"
             },
             "rustc": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "5906692598525abe4a3e5bfa022aeec9dee0de0b825401b547b4f17b099bb38f"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "00fa2d2c3bdf899c95ec0f2b99d4bb3afba61ab04d2b216b12c713935f0ee2f7"
             },
             "rustfmt": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "378a465a699deb9cdbd328d2d6c4a68a212054597f13f67b26e2d0263d6cb42b"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "1d5524a12cb64f2090ebd209a822982b91f180275bd6cd4a5c1df460fd9bfbfb"
             }
           }
         }
@@ -84,8 +84,8 @@
         "wasm32-unknown-unknown": {
           "components": {
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-14/rust-std-nightly-wasm32-unknown-unknown.tar.xz",
-              "sha256": "46b9b2729d115e150ba81d8559382db4f154f801a206667316084d8ce746a0b4"
+              "url": "https://static.rust-lang.org/dist/2026-12-19/rust-std-nightly-wasm32-unknown-unknown.tar.xz",
+              "sha256": "80467da9180f2b94e452ca94e542d437e357b65c44de7917c8ec294a5cf490e8"
             }
           }
         }
@@ -350,7 +350,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.14.0",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-geiger-0.14.0/cargo-geiger-0.14.0-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "010015d094544075006a4a20749af336c0a0899ba4de111d65d14f906819c1bd",
+          "sha256": "9df4d8ffcff42934362e7509d87b7f4e0efc5a309ed4f3c92c6da980d0b02349",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -406,7 +406,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.2.65",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/cargo-show-asm-0.2.65/cargo-show-asm-0.2.65-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "c4db58e3e179d555e22ef311f7a51169f9104def9f292a0a101c94a6e4943af2",
+          "sha256": "93b5cc1081dcf5bcdbd396a7964f6f8b8dfe5e1af9624e9339f0853aa3fb459c",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -454,15 +454,15 @@
       }
     },
     "cargo-zigbuild": {
-      "version": "0.25.0",
+      "version": "0.25.1",
       "provider": "cargo-prebuilt",
       "crate": "cargo-zigbuild",
-      "crateChecksum": "35e0d2acd61e53638f9397453cd24981324fce72485f3278d12d45453706145b",
+      "crateChecksum": "35c81bda5bf2105a3bae0ddfc85c348d991567d5e78efe32e5beabbd4a97afd6",
       "artifacts": {
         "aarch64-unknown-linux-gnu": {
-          "version": "0.25.0",
-          "url": "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.25.0/cargo-zigbuild-aarch64-unknown-linux-gnu.tar.xz",
-          "sha256": "2ac02979554f9ef6ca8506e200294d5cc4eef9c641b56ea0826dd115d5b635f0",
+          "version": "0.25.1",
+          "url": "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.25.1/cargo-zigbuild-aarch64-unknown-linux-gnu.tar.xz",
+          "sha256": "87ebabb438bd71cc31c1a8602dd9e1d7c227f84aa120f85d57b3477d3bab9c38",
           "format": "tar.xz",
           "resolution": "crate-metadata",
           "binaries": {
@@ -470,9 +470,9 @@
           }
         },
         "x86_64-unknown-linux-gnu": {
-          "version": "0.25.0",
-          "url": "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.25.0/cargo-zigbuild-x86_64-unknown-linux-gnu.tar.xz",
-          "sha256": "83011c374cd2186762f8a032c60f75938ffbcdc8d0ff2a2ccb82e36b2e96a0df",
+          "version": "0.25.1",
+          "url": "https://github.com/rust-cross/cargo-zigbuild/releases/download/v0.25.1/cargo-zigbuild-x86_64-unknown-linux-gnu.tar.xz",
+          "sha256": "58b40e7992d49d967f0f024577d608524ef10dc125ea6edc5aa9ab5828c80ecd",
           "format": "tar.xz",
           "resolution": "crate-metadata",
           "binaries": {
@@ -518,7 +518,7 @@
         "aarch64-unknown-linux-gnu": {
           "version": "0.6.15",
           "url": "https://github.com/cargo-bins/cargo-quickinstall/releases/download/flamegraph-0.6.15/flamegraph-0.6.15-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "6ef3510729143bcf737e4bff92f9ae6ba3e4e20dbe30f577d4acfd708937be50",
+          "sha256": "9bd398c1a2c4453e1eb89ef4ccf75df7d297c80c542404a2349718c29b3f609b",
           "format": "tar.gz",
           "resolution": "quick-install",
           "binaries": {
@@ -538,14 +538,14 @@
       }
     },
     "rustup": {
-      "version": "1.29.3",
+      "version": "1.29.4",
       "provider": "rustup-dist",
       "repository": "rust-lang/rustup",
       "artifacts": {
         "aarch64-unknown-linux-gnu": {
-          "version": "1.29.3",
-          "url": "https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-unknown-linux-gnu/rustup-init",
-          "sha256": "9f608c142e0e38a78957d0661ba1dfaf0b6fb37184cfaa4b9a0aa57af6184282",
+          "version": "1.29.4",
+          "url": "https://static.rust-lang.org/rustup/archive/1.29.4/aarch64-unknown-linux-gnu/rustup-init",
+          "sha256": "62688ed6e38d7331725d3d7d6029811188350be85d74f07f6edf22929a8a9125",
           "format": "raw",
           "resolution": "rustup-dist",
           "binaries": {
@@ -553,9 +553,9 @@
           }
         },
         "x86_64-unknown-linux-gnu": {
-          "version": "1.29.3",
-          "url": "https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-unknown-linux-gnu/rustup-init",
-          "sha256": "b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55",
+          "version": "1.29.4",
+          "url": "https://static.rust-lang.org/rustup/archive/1.29.4/x86_64-unknown-linux-gnu/rustup-init",
+          "sha256": "dd881cd289f588cae10e098b675fe77e2dc66cba7246a2ef2381f33a0f363c13",
           "format": "raw",
           "resolution": "rustup-dist",
           "binaries": {
@@ -651,29 +651,29 @@
       }
     },
     "wasm-pack": {
-      "version": "0.15.1",
+      "version": "0.15.2",
       "provider": "cargo-prebuilt",
       "crate": "wasm-pack",
-      "crateChecksum": "22dc697492435807dee410b46b66c57e38194d0311e8275c162a9a04c5ab458d",
+      "crateChecksum": "4ed6a0beb6865d4e77280ae4d93c90b33af7a41643df81a8192570a57d302184",
       "artifacts": {
         "aarch64-unknown-linux-musl": {
-          "version": "0.15.1",
-          "url": "https://github.com/wasm-bindgen/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "7004853c7925ae1984033b5f25866ec604bbc921ef956d5e6c5595bc5af6d30c",
+          "version": "0.15.2",
+          "url": "https://github.com/wasm-bindgen/wasm-pack/releases/download/v0.15.2/wasm-pack-v0.15.2-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "67add01f837e0f1596606dd03aa7ff923dbc66abc2504ae2b480c31d6702307a",
           "format": "tar.gz",
           "resolution": "crate-metadata",
           "binaries": {
-            "wasm-pack": "wasm-pack-v0.15.1-aarch64-unknown-linux-musl/wasm-pack"
+            "wasm-pack": "wasm-pack-v0.15.2-aarch64-unknown-linux-musl/wasm-pack"
           }
         },
         "x86_64-unknown-linux-musl": {
-          "version": "0.15.1",
-          "url": "https://github.com/wasm-bindgen/wasm-pack/releases/download/v0.15.1/wasm-pack-v0.15.1-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "410101009739b9d01c7d5affaaad6e9c9a24b4cba6791a4805db8e89b9bf7af2",
+          "version": "0.15.2",
+          "url": "https://github.com/wasm-bindgen/wasm-pack/releases/download/v0.15.2/wasm-pack-v0.15.2-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "2de6f571dc0dcaa5e141930310b2ac63be16d93712f74897c110399a16203adf",
           "format": "tar.gz",
           "resolution": "crate-metadata",
           "binaries": {
-            "wasm-pack": "wasm-pack-v0.15.1-x86_64-unknown-linux-musl/wasm-pack"
+            "wasm-pack": "wasm-pack-v0.15.2-x86_64-unknown-linux-musl/wasm-pack"
           }
         }
       }
