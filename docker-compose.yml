@@ -57,7 +57,7 @@ services:
     <<: *podman-engine
   dev:
     <<: *app-base
-    container_name: coding-images-dev
+    container_name: coding-images
     depends_on:
       podman:
         condition: service_healthy

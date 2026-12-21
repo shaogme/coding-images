@@ -15,7 +15,7 @@ RUN set -eu; \
         'nixpkgs#xorriso^out' \
         'nixpkgs#mtools^out' \
         'nixpkgs#dnsmasq^out' \
-        'nixpkgs#bridge-utils^out' \
+        'nixpkgs#iproute2^out' \
         'nixpkgs#socat^out' \
         'nixpkgs#openssh^out' \
         'nixpkgs#sshpass^out'; \
