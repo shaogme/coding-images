@@ -200,20 +200,25 @@ impl TemplateRenderer {
         let version_thresholds = expression
             .predicates()
             .filter_map(|predicate| match predicate {
-                Predicate::KeyValue { key, val } if key == "binstall_version_at_least" => Some(
-                    Self::parse_binstall_version_threshold(expression.original(), val),
-                ),
+                Predicate::KeyValue {
+                    key: "binstall_version_at_least",
+                    val,
+                } => Some(Self::parse_binstall_version_threshold(
+                    expression.original(),
+                    val,
+                )),
                 _ => None,
             })
             .collect::<Result<Vec<_>, _>>()?;
         let mut version_thresholds = version_thresholds.into_iter();
         Ok(expression.eval(|predicate| match predicate {
             Predicate::Target(predicate) => target_info.is_some_and(|info| info.matches(predicate)),
-            Predicate::KeyValue { key, .. } if *key == "binstall_version_at_least" => {
-                version_thresholds
-                    .next()
-                    .is_some_and(|threshold| metadata_version.version() >= &threshold)
-            }
+            Predicate::KeyValue {
+                key: "binstall_version_at_least",
+                ..
+            } => version_thresholds
+                .next()
+                .is_some_and(|threshold| metadata_version.version() >= &threshold),
             _ => false,
         }))
     }
