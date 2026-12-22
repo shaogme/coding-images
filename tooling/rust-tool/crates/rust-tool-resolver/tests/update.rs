@@ -11,12 +11,12 @@ use async_trait::async_trait;
 use flate2::{Compression, write::GzEncoder};
 use hex::encode;
 use rust_tool_binstall::{
-    BinaryLocator, BinstallOverrideSet, CrateManifest, GithubRelease, PackageCandidate,
-    QuickInstall,
+    BinaryLocator, BinstallOverrideSet, BinstallResolutionContext, CrateManifest, GithubRelease,
+    PackageCandidate, QuickInstall,
 };
 use rust_tool_config::{Config, ToolConfig, ToolKind, VersionPolicy};
 use rust_tool_lock::Lockfile;
-use rust_tool_model::{ArchiveFormat, ArtifactTriple, ResolutionSource};
+use rust_tool_model::{ArchiveFormat, ArtifactTriple, ResolutionSource, ToolId};
 use rust_tool_net::{
     HttpClient, HttpOptions, HttpRequest, HttpResponse, HttpTransport, TransportError,
 };
@@ -33,7 +33,8 @@ const STABLE_DIST_FIXTURE: &str = include_str!("../../../fixtures/rust-dist-stab
 const NIGHTLY_DIST_FIXTURE: &str = include_str!("../../../fixtures/rust-dist-nightly.toml");
 const RUSTUP_INIT_FIXTURE: &[u8] = b"rustup-init executable fixture";
 const CONFIG: &str = r#"
-schema-version = 1
+schema-version = 2
+binstall-metadata-version = "1.30.0"
 supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 [toolchains.stable]
@@ -257,6 +258,30 @@ fn cargo_manifest(version: &str, pkg_url: &str, bin_dir: &str) -> String {
     )
 }
 
+fn versioned_cargo_manifest(version: &str) -> String {
+    format!(
+        r#"
+[package]
+name = "demo"
+version = "{version}"
+repository = "https://github.com/example/demo"
+
+[[bin]]
+name = "demo"
+
+[package.metadata.binstall]
+pkg-url = "https://artifacts.example/default-{{target}}.tar.gz"
+pkg-fmt = "tgz"
+bin-dir = "{{bin}}"
+
+[package.metadata.binstall.overrides.'cfg(binstall_version_at_least = "1.30")']
+pkg-url = "https://artifacts.example/binstall-1.30-{{target}}.tar.xz"
+pkg-fmt = "txz"
+bin-dir = "{{bin}}"
+"#
+    )
+}
+
 fn old_lock(
     config: &Config,
     crate_checksum: &str,
@@ -432,6 +457,112 @@ async fn metadata_candidates_precede_quick_install_candidates() {
             .resolution,
         ResolutionSource::QuickInstall
     );
+}
+
+#[tokio::test]
+async fn resolver_uses_configured_binstall_version_for_crate_metadata_overrides() {
+    let manifest = versioned_cargo_manifest("1.2.3");
+    let target_name = "x86_64-unknown-linux-gnu";
+
+    for (metadata_version, (expected_url, expected_format)) in [
+        (
+            "1.29.0",
+            (
+                "https://artifacts.example/default-x86_64-unknown-linux-gnu.tar.gz",
+                ArchiveFormat::TarGz,
+            ),
+        ),
+        (
+            "1.30.0",
+            (
+                "https://artifacts.example/binstall-1.30-x86_64-unknown-linux-gnu.tar.xz",
+                ArchiveFormat::Txz,
+            ),
+        ),
+    ] {
+        let config_source = CONFIG.replace(
+            "binstall-metadata-version = \"1.30.0\"",
+            &format!("binstall-metadata-version = \"{metadata_version}\""),
+        );
+        let config = Config::from_toml(&config_source).expect("versioned config is valid");
+        let mut fixture = HttpFixture::new(404);
+        fixture.crate_data("demo", "1.2.3", &manifest, &[("1.2.3", false)]);
+        if expected_format == ArchiveFormat::Txz {
+            fixture.route(
+                expected_url,
+                200,
+                candidate_archive_for_paths(&["demo".to_owned()], ArchiveFormat::Txz),
+            );
+            fixture.route(
+                expected_url.replace(target_name, "aarch64-unknown-linux-gnu"),
+                200,
+                candidate_archive_for_paths(&["demo".to_owned()], ArchiveFormat::Txz),
+            );
+        } else {
+            fixture.route(expected_url, 200, binary_archive("demo"));
+            fixture.route(
+                expected_url.replace(target_name, "aarch64-unknown-linux-gnu"),
+                200,
+                binary_archive("demo"),
+            );
+        }
+        let lock = Resolver::new(fixture.client())
+            .resolve_update(&config, None, &UpdateOptions::new("2026-12-01T00:00:00Z"))
+            .await
+            .expect("configured binstall metadata candidate resolves");
+        let artifact =
+            &lock.tools()[&"demo".parse().expect("valid tool ID")].artifacts[target_name];
+
+        assert_eq!(artifact.url, expected_url);
+        assert_eq!(artifact.format, expected_format);
+    }
+}
+
+#[tokio::test]
+async fn filtered_updates_use_configured_binstall_metadata_version() {
+    let config = config();
+    let manifest = versioned_cargo_manifest("1.2.3");
+    let target_name = "x86_64-unknown-linux-gnu";
+    let expected_url = "https://artifacts.example/binstall-1.30-x86_64-unknown-linux-gnu.tar.xz";
+    let archive = crate_archive("demo", "1.2.3", &manifest);
+
+    for (update_tool, update_target) in [(true, false), (false, true)] {
+        let mut fixture = HttpFixture::new(404);
+        fixture.crate_data("demo", "1.2.3", &manifest, &[("1.2.3", false)]);
+        fixture.route(
+            expected_url,
+            200,
+            candidate_archive_for_paths(&["demo".to_owned()], ArchiveFormat::Txz),
+        );
+        fixture.route(
+            expected_url.replace(target_name, "aarch64-unknown-linux-gnu"),
+            200,
+            candidate_archive_for_paths(&["demo".to_owned()], ArchiveFormat::Txz),
+        );
+        let current = old_lock(
+            &config,
+            &digest(&archive),
+            "https://old.example/demo.tar.gz",
+            &"a".repeat(64),
+        );
+        let target = ArtifactTriple::from_str(target_name).expect("valid target");
+        let mut options = UpdateOptions::new("2026-12-01T00:00:00Z");
+        if update_tool {
+            options = options.with_tool(ToolId::new("demo").expect("tool ID parses"));
+        }
+        if update_target {
+            options = options.with_artifact_target(target);
+        }
+        let lock = Resolver::new(fixture.client())
+            .resolve_update(&config, Some(&current), &options)
+            .await
+            .expect("filtered update resolves the configured metadata selector");
+        let artifact =
+            &lock.tools()[&"demo".parse().expect("valid tool ID")].artifacts[target_name];
+
+        assert_eq!(artifact.url, expected_url);
+        assert_eq!(artifact.format, ArchiveFormat::Txz);
+    }
 }
 
 #[tokio::test]
@@ -1150,21 +1281,21 @@ fn migration_fixture(config: &Config) -> HttpFixture {
                     .iter()
                     .map(ToString::to_string)
                     .collect::<Vec<_>>();
+                let configured_overrides = tool.binstall().map(|overrides| {
+                    BinstallOverrideSet::new(
+                        overrides.pkg_url().map(str::to_owned),
+                        overrides.pkg_fmt().map(str::to_owned),
+                        overrides.bin_dir().map(str::to_owned),
+                    )
+                });
+                let context = BinstallResolutionContext::new(
+                    config.binstall_metadata_version().clone(),
+                    configured_overrides.unwrap_or_default(),
+                );
                 for target in tool.targets() {
-                    let candidates = match tool.binstall() {
-                        Some(overrides) => parsed_manifest.binstall().candidates_with_overrides(
-                            &parsed_manifest,
-                            target,
-                            &binaries,
-                            &BinstallOverrideSet::new(
-                                overrides.pkg_url().map(str::to_owned),
-                                overrides.pkg_fmt().map(str::to_owned),
-                                overrides.bin_dir().map(str::to_owned),
-                            ),
-                        ),
-                        None => parsed_manifest.metadata_candidates_for(target, &binaries),
-                    }
-                    .expect("Cargo fixture candidates resolve");
+                    let candidates = parsed_manifest
+                        .metadata_candidates_for(target, &binaries, &context)
+                        .expect("Cargo fixture candidates resolve");
                     if let Some(candidate) = candidates.into_iter().next() {
                         fixture.route(candidate.url(), 200, candidate_archive(&candidate));
                     }

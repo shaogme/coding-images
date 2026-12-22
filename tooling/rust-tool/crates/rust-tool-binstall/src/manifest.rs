@@ -14,7 +14,7 @@ use toml::from_str;
 use crate::{
     BinstallError,
     candidates::{PackageCandidate, QuickInstall},
-    metadata::BinstallMetadata,
+    metadata::{BinstallMetadata, BinstallResolutionContext},
 };
 
 const MAX_MANIFEST_SIZE: u64 = 4 * 1024 * 1024;
@@ -166,16 +166,20 @@ impl CrateManifest {
     pub fn metadata_candidates(
         &self,
         target: &ArtifactTriple,
+        context: &BinstallResolutionContext,
     ) -> Result<Vec<PackageCandidate>, BinstallError> {
-        self.binstall.candidates_for(self, target, self.binaries())
+        self.binstall
+            .candidates_for(self, target, self.binaries(), context)
     }
 
     pub fn metadata_candidates_for(
         &self,
         target: &ArtifactTriple,
         binaries: &[String],
+        context: &BinstallResolutionContext,
     ) -> Result<Vec<PackageCandidate>, BinstallError> {
-        self.binstall.candidates_for(self, target, binaries)
+        self.binstall
+            .candidates_for(self, target, binaries, context)
     }
 
     pub fn quickinstall_candidates(

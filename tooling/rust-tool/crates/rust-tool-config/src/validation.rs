@@ -11,10 +11,18 @@ pub(crate) struct Validator;
 
 impl Validator {
     pub(crate) fn validate(raw: &RawConfig) -> Result<(), ConfigError> {
-        if raw.schema_version() != 1 {
+        if raw.schema_version() != 2 {
             return Err(ConfigError::invalid(
                 "schema-version",
                 format!("unsupported schema version {}", raw.schema_version()),
+            ));
+        }
+        if !raw.binstall_metadata_version().version().pre.is_empty()
+            || !raw.binstall_metadata_version().version().build.is_empty()
+        {
+            return Err(ConfigError::invalid(
+                "binstall-metadata-version",
+                "binstall metadata version must be a stable semantic version without prerelease or build metadata",
             ));
         }
         if !(1..=64).contains(&raw.download_concurrency()) {
@@ -79,7 +87,7 @@ impl Validator {
             if target.operating_system() != OperatingSystem::Linux {
                 return Err(ConfigError::invalid(
                     "supported-hosts",
-                    format!("non-Linux host `{host}` is not supported by schema version 1"),
+                    format!("non-Linux host `{host}` is not supported by schema version 2"),
                 ));
             }
             match target.architecture() {
@@ -96,7 +104,7 @@ impl Validator {
         if !has_x86_64 || !has_aarch64 {
             return Err(ConfigError::invalid(
                 "supported-hosts",
-                "schema version 1 must include both x86_64 and aarch64 Linux hosts",
+                "schema version 2 must include both x86_64 and aarch64 Linux hosts",
             ));
         }
         Ok(())

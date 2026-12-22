@@ -36,7 +36,7 @@ jobs:
           echo "path=$output" >> "$GITHUB_OUTPUT"
 
       - name: Run fixture based resolver tests
-        run: cargo test --manifest-path tooling/rust-tool/Cargo.toml --locked -p rust-tool-resolver
+        run: cargo test --manifest-path tooling/rust-tool/Cargo.toml --locked -p rust-tool-binstall -p rust-tool-resolver
 
       - name: Update the shared Rust lock
         env:

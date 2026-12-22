@@ -100,7 +100,11 @@ fn validate_check_and_list_work_offline_with_a_locked_fixture() {
 #[test]
 fn invalid_config_and_profile_return_actionable_errors() {
     let fixture = CliFixture::new();
-    fs::write(fixture.config_path(), "schema-version = 3\n").expect("invalid config is written");
+    fs::write(
+        fixture.config_path(),
+        "schema-version = 3\nbinstall-metadata-version = \"1.30.0\"\n",
+    )
+    .expect("invalid config is written");
     let config = fixture.config_path().display().to_string();
     let lock = fixture.lock_path().display().to_string();
     let invalid_config = fixture.command(&["validate", "--config", &config, "--lock", &lock]);

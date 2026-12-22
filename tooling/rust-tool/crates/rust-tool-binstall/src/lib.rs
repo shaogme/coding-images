@@ -5,7 +5,9 @@ mod template;
 
 pub use candidates::{BinaryLocator, GithubRelease, PackageCandidate, QuickInstall};
 pub use manifest::CrateManifest;
-pub use metadata::{BinstallMetadata, BinstallOverrideSet, BinstallStrategy};
+pub use metadata::{
+    BinstallMetadata, BinstallOverrideSet, BinstallResolutionContext, BinstallStrategy,
+};
 
 use std::io::Error as IoError;
 

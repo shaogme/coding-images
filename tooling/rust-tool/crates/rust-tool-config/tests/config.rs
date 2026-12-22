@@ -4,7 +4,8 @@ use rust_tool_config::{Config, ConfigError, ResolutionStrategy, ToolKind, Toolch
 use rust_tool_model::{HostTriple, Libc, ProfileId, ToolId};
 
 const VALID_CONFIG: &str = r#"
-schema-version = 1
+schema-version = 2
+binstall-metadata-version = "1.30.0"
 supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 [toolchains.stable]
@@ -124,7 +125,8 @@ fn canonical_toml_ignores_comments_and_table_key_order() {
     let reordered = r#"
 # a comment does not affect the normalized representation
 supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
-schema-version = 1
+schema-version = 2
+binstall-metadata-version = "1.30.0"
 
 [tools."cargo-demo".version-probe]
 parser = "semver-token"
@@ -176,8 +178,8 @@ track = "stable"
 #[test]
 fn strict_schema_rejects_unknown_fields_and_providers() {
     let unknown_field = VALID_CONFIG.replace(
-        "schema-version = 1",
-        "schema-version = 1\nunknown-root = true",
+        "schema-version = 2",
+        "schema-version = 2\nunknown-root = true",
     );
     let unknown_provider =
         VALID_CONFIG.replace("kind = \"cargo-prebuilt\"", "kind = \"source-build\"");
@@ -302,7 +304,7 @@ fn rustup_host_targets_cannot_be_replaced_by_artifact_overrides() {
 }
 
 #[test]
-fn v1_host_scope_and_miri_track_requirements_are_enforced() {
+fn schema_v2_host_scope_and_miri_track_requirements_are_enforced() {
     let non_linux_host = VALID_CONFIG.replace("x86_64-unknown-linux-gnu", "x86_64-apple-darwin");
     let stable_miri = VALID_CONFIG.replace(
         "[toolchains.stable]\ntrack = \"stable\"\ncomponents = [\"clippy\", \"rust-src\", \"rustfmt\"]",
@@ -311,4 +313,30 @@ fn v1_host_scope_and_miri_track_requirements_are_enforced() {
 
     assert!(Config::from_toml(&non_linux_host).is_err());
     assert!(Config::from_toml(&stable_miri).is_err());
+}
+
+#[test]
+fn schema_v2_requires_a_stable_binstall_metadata_version() {
+    let old_schema = VALID_CONFIG.replace("schema-version = 2", "schema-version = 1");
+    let missing_version = VALID_CONFIG.replace("binstall-metadata-version = \"1.30.0\"\n", "");
+    let prerelease_version = VALID_CONFIG.replace(
+        "binstall-metadata-version = \"1.30.0\"",
+        "binstall-metadata-version = \"1.30.0-rc.1\"",
+    );
+    let build_version = VALID_CONFIG.replace(
+        "binstall-metadata-version = \"1.30.0\"",
+        "binstall-metadata-version = \"1.30.0+build.1\"",
+    );
+
+    assert!(Config::from_toml(&old_schema).is_err());
+    assert!(Config::from_toml(&missing_version).is_err());
+    assert!(Config::from_toml(&prerelease_version).is_err());
+    assert!(Config::from_toml(&build_version).is_err());
+    assert_eq!(
+        Config::from_toml(VALID_CONFIG)
+            .expect("valid config parses")
+            .binstall_metadata_version()
+            .to_string(),
+        "1.30.0"
+    );
 }

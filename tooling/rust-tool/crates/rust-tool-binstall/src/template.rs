@@ -5,7 +5,8 @@ use cfg_expr::{
     expr::TargetMatcher,
     targets::{TargetInfo, get_builtin_target_by_triple},
 };
-use rust_tool_model::ArtifactTriple;
+use rust_tool_model::{ArtifactTriple, SemverVersion};
+use semver::Version;
 use target_lexicon::OperatingSystem;
 
 use crate::{
@@ -187,11 +188,37 @@ impl TemplateRenderer {
     pub(crate) fn cfg_matches(
         expression: &str,
         target: &ArtifactTriple,
+        metadata_version: &SemverVersion,
     ) -> Result<bool, BinstallError> {
-        let info = Self::cfg_target_info(expression, target)?;
         let expression = Self::cfg_expression(expression)?;
+        let has_target_predicates = expression
+            .predicates()
+            .any(|predicate| matches!(predicate, Predicate::Target(_)));
+        let target_info = has_target_predicates
+            .then(|| Self::cfg_target_info(expression.original(), target))
+            .transpose()?;
+        let version_thresholds = expression
+            .predicates()
+            .filter_map(|predicate| match predicate {
+                Predicate::KeyValue {
+                    key: "binstall_version_at_least",
+                    val,
+                } => Some(Self::parse_binstall_version_threshold(
+                    expression.original(),
+                    val,
+                )),
+                _ => None,
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let mut version_thresholds = version_thresholds.into_iter();
         Ok(expression.eval(|predicate| match predicate {
-            Predicate::Target(predicate) => info.matches(predicate),
+            Predicate::Target(predicate) => target_info.is_some_and(|info| info.matches(predicate)),
+            Predicate::KeyValue {
+                key: "binstall_version_at_least",
+                ..
+            } => version_thresholds
+                .next()
+                .is_some_and(|threshold| metadata_version.version() >= &threshold),
             _ => false,
         }))
     }
@@ -199,23 +226,59 @@ impl TemplateRenderer {
     pub(crate) fn validate_cfg(expression: &str) -> Result<(), BinstallError> {
         let parsed = Self::cfg_expression(expression)?;
         for predicate in parsed.predicates() {
-            if !matches!(
-                predicate,
+            match predicate {
                 Predicate::Target(
                     TargetPredicate::Arch(_)
-                        | TargetPredicate::Env(_)
-                        | TargetPredicate::Family(_)
-                        | TargetPredicate::Os(_)
-                        | TargetPredicate::Vendor(_)
-                )
-            ) {
-                return Err(BinstallError::InvalidCfg {
-                    expression: expression.to_owned(),
-                    reason: "only target_os, target_arch, target_env, target_vendor, and target_family are supported".to_owned(),
-                });
+                    | TargetPredicate::Env(_)
+                    | TargetPredicate::Family(_)
+                    | TargetPredicate::Os(_)
+                    | TargetPredicate::Vendor(_),
+                ) => {}
+                Predicate::KeyValue {
+                    key: "binstall_version_at_least",
+                    val,
+                } => {
+                    Self::parse_binstall_version_threshold(expression, val)?;
+                }
+                unsupported => {
+                    return Err(BinstallError::InvalidCfg {
+                        expression: expression.to_owned(),
+                        reason: format!(
+                            "unsupported cfg predicate `{unsupported:?}`; supported predicates are target_os, target_arch, target_env, target_vendor, target_family, and binstall_version_at_least"
+                        ),
+                    });
+                }
             }
         }
         Ok(())
+    }
+
+    fn parse_binstall_version_threshold(
+        expression: &str,
+        value: &str,
+    ) -> Result<Version, BinstallError> {
+        let components = value.split('.').collect::<Vec<_>>();
+        if !matches!(components.len(), 2 | 3)
+            || components.iter().any(|component| {
+                component.is_empty() || !component.bytes().all(|b| b.is_ascii_digit())
+            })
+        {
+            return Err(BinstallError::InvalidCfg {
+                expression: expression.to_owned(),
+                reason: format!(
+                    "binstall_version_at_least threshold `{value}` must contain numeric major.minor or major.minor.patch components"
+                ),
+            });
+        }
+        let normalized = if components.len() == 2 {
+            format!("{value}.0")
+        } else {
+            value.to_owned()
+        };
+        Version::parse(&normalized).map_err(|error| BinstallError::InvalidCfg {
+            expression: expression.to_owned(),
+            reason: format!("invalid binstall_version_at_least threshold `{value}`: {error}"),
+        })
     }
 
     fn cfg_target_info(

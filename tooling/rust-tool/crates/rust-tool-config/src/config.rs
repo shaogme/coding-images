@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use rust_tool_model::{HostTriple, ProfileId, ProfilePlan, ToolId, ToolchainId};
+use rust_tool_model::{HostTriple, ProfileId, ProfilePlan, SemverVersion, ToolId, ToolchainId};
 use thiserror::Error;
 use toml::{de::Error as TomlDeError, from_str, ser::Error as TomlSerError, to_string};
 
@@ -46,6 +46,10 @@ impl Config {
 
     pub fn canonical_toml(&self) -> &str {
         &self.canonical_toml
+    }
+
+    pub fn binstall_metadata_version(&self) -> &SemverVersion {
+        self.raw.binstall_metadata_version()
     }
 
     pub fn supported_hosts(&self) -> &[HostTriple] {

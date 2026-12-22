@@ -2,10 +2,12 @@ use std::str::FromStr;
 
 use flate2::{Compression, write::GzEncoder};
 use rust_tool_binstall::{
-    BinaryLocator, BinstallError, BinstallOverrideSet, BinstallStrategy, CrateManifest,
-    GithubRelease, QuickInstall,
+    BinaryLocator, BinstallError, BinstallOverrideSet, BinstallResolutionContext, BinstallStrategy,
+    CrateManifest, GithubRelease, QuickInstall,
 };
-use rust_tool_model::{ArchiveFormat, ArchivePath, ArtifactTriple, ResolutionSource};
+use rust_tool_model::{
+    ArchiveFormat, ArchivePath, ArtifactTriple, ResolutionSource, SemverVersion,
+};
 use tar::{Builder, Header};
 
 const PACKAGE: &str = r#"
@@ -23,12 +25,59 @@ pkg-fmt = "txz"
 bin-dir = "package-{version}/{bin}"
 "#;
 
+fn context(version: &str) -> BinstallResolutionContext {
+    BinstallResolutionContext::new(
+        SemverVersion::from_str(version).expect("metadata version parses"),
+        BinstallOverrideSet::default(),
+    )
+}
+
+fn context_with_overrides(
+    version: &str,
+    overrides: BinstallOverrideSet,
+) -> BinstallResolutionContext {
+    BinstallResolutionContext::new(
+        SemverVersion::from_str(version).expect("metadata version parses"),
+        overrides,
+    )
+}
+
+fn override_manifest(selector: &str) -> CrateManifest {
+    let source = format!(
+        r#"
+[package]
+name = "demo"
+version = "1.2.3"
+repository = "https://github.com/example/demo"
+
+[package.metadata.binstall]
+pkg-url = "https://example.invalid/default/{{target}}.tar.gz"
+pkg-fmt = "tgz"
+
+[package.metadata.binstall.overrides.'{selector}']
+pkg-url = "https://example.invalid/versioned/{{target}}.tar.xz"
+pkg-fmt = "txz"
+"#
+    );
+    CrateManifest::from_toml(&source).expect("selector metadata parses")
+}
+
+fn selected_format(selector: &str, version: &str, target: &str) -> ArchiveFormat {
+    let manifest = override_manifest(selector);
+    let target = ArtifactTriple::from_str(target).expect("target parses");
+    manifest
+        .metadata_candidates(&target, &context(version))
+        .expect("metadata resolves")
+        .remove(0)
+        .format()
+}
+
 #[test]
 fn parses_metadata_and_expands_package_templates() {
     let manifest = CrateManifest::from_toml(PACKAGE).expect("manifest parses");
     let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
     let candidate = manifest
-        .metadata_candidates(&target)
+        .metadata_candidates(&target, &context("1.30.0"))
         .expect("metadata resolves")
         .remove(0);
 
@@ -64,7 +113,7 @@ pkg-fmt = "tgz"
     let manifest = CrateManifest::from_toml(source).expect("manifest parses");
     let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
     let candidate = manifest
-        .metadata_candidates(&target)
+        .metadata_candidates(&target, &context("1.30.0"))
         .expect("metadata resolves")
         .remove(0);
 
@@ -115,7 +164,7 @@ pkg-fmt = "tgz"
 
     assert!(
         manifest
-            .metadata_candidates(&target)
+            .metadata_candidates(&target, &context("1.30.0"))
             .expect("metadata resolves")
             .is_empty()
     );
@@ -142,7 +191,7 @@ pkg-fmt = "tar.xz"
     let manifest = CrateManifest::from_toml(source).expect("manifest parses");
     let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
     let candidate = manifest
-        .metadata_candidates(&target)
+        .metadata_candidates(&target, &context("1.30.0"))
         .expect("exact override applies")
         .remove(0);
 
@@ -160,7 +209,12 @@ fn configured_overrides_take_precedence_over_manifest_metadata() {
     );
     let candidate = manifest
         .binstall()
-        .candidates_with_overrides(&manifest, &target, manifest.binaries(), &configured)
+        .candidates_for(
+            &manifest,
+            &target,
+            manifest.binaries(),
+            &context_with_overrides("1.30.0", configured),
+        )
         .expect("configured metadata resolves")
         .remove(0);
 
@@ -189,7 +243,12 @@ repository = "https://github.com/example/demo"
     let configured = BinstallOverrideSet::new(None, Some("tar.xz".to_owned()), None);
     let candidate = manifest
         .binstall()
-        .candidates_with_overrides(&manifest, &target, manifest.binaries(), &configured)
+        .candidates_for(
+            &manifest,
+            &target,
+            manifest.binaries(),
+            &context_with_overrides("1.30.0", configured),
+        )
         .expect("configured format resolves")
         .remove(0);
 
@@ -218,11 +277,131 @@ pkg-fmt = "tar.xz"
     let manifest = CrateManifest::from_toml(source).expect("manifest parses");
     let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
     let candidate = manifest
-        .metadata_candidates(&target)
+        .metadata_candidates(&target, &context("1.30.0"))
         .expect("first cfg override applies")
         .remove(0);
 
     assert_eq!(candidate.format(), ArchiveFormat::Zip);
+}
+
+#[test]
+fn binstall_version_selector_selects_the_matching_metadata_override() {
+    let manifest = override_manifest("cfg(binstall_version_at_least = \"1.30\")");
+    let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
+    let old = manifest
+        .metadata_candidates(&target, &context("1.29.0"))
+        .expect("older binstall metadata resolves")
+        .remove(0);
+    let current = manifest
+        .metadata_candidates(&target, &context("1.30.0"))
+        .expect("binstall 1.30 metadata resolves")
+        .remove(0);
+
+    assert_eq!(
+        old.url(),
+        "https://example.invalid/default/x86_64-unknown-linux-gnu.tar.gz"
+    );
+    assert_eq!(old.format(), ArchiveFormat::TarGz);
+    assert_eq!(
+        current.url(),
+        "https://example.invalid/versioned/x86_64-unknown-linux-gnu.tar.xz"
+    );
+    assert_eq!(current.format(), ArchiveFormat::Txz);
+}
+
+#[test]
+fn binstall_version_thresholds_support_two_and_three_numeric_components() {
+    let cases = [
+        (("1.30", "1.29.9"), false),
+        (("1.30", "1.30.0"), true),
+        (("1.30", "1.30.1"), true),
+        (("1.31", "1.30.0"), false),
+        (("1.31", "1.31.0"), true),
+        (("1.30.1", "1.30.0"), false),
+        (("1.30.1", "1.30.1"), true),
+        (("1.30.1", "1.30.2"), true),
+    ];
+
+    for ((threshold, version), matches) in cases {
+        let selector = format!("cfg(binstall_version_at_least = \"{threshold}\")");
+        let expected = if matches {
+            ArchiveFormat::Txz
+        } else {
+            ArchiveFormat::TarGz
+        };
+        assert_eq!(
+            selected_format(&selector, version, "x86_64-unknown-linux-gnu"),
+            expected,
+            "metadata version {version} compared with threshold {threshold}"
+        );
+    }
+}
+
+#[test]
+fn binstall_version_selector_composes_with_target_and_boolean_predicates() {
+    let linux = "x86_64-unknown-linux-gnu";
+    let windows = "x86_64-pc-windows-msvc";
+    let all_selector = "cfg(all(target_os = \"linux\", binstall_version_at_least = \"1.30\"))";
+    let any_selector = "cfg(any(target_os = \"windows\", binstall_version_at_least = \"1.30\"))";
+    let not_selector = "cfg(not(binstall_version_at_least = \"1.30\"))";
+
+    assert_eq!(
+        selected_format(all_selector, "1.30.0", linux),
+        ArchiveFormat::Txz
+    );
+    assert_eq!(
+        selected_format(all_selector, "1.30.0", windows),
+        ArchiveFormat::TarGz
+    );
+    assert_eq!(
+        selected_format(all_selector, "1.29.0", linux),
+        ArchiveFormat::TarGz
+    );
+    assert_eq!(
+        selected_format(any_selector, "1.29.0", windows),
+        ArchiveFormat::Txz
+    );
+    assert_eq!(
+        selected_format(any_selector, "1.29.0", linux),
+        ArchiveFormat::TarGz
+    );
+    assert_eq!(
+        selected_format(not_selector, "1.29.0", linux),
+        ArchiveFormat::Txz
+    );
+    assert_eq!(
+        selected_format(not_selector, "1.30.0", linux),
+        ArchiveFormat::TarGz
+    );
+}
+
+#[test]
+fn unsupported_cfg_predicates_and_thresholds_report_the_selector() {
+    let selectors = [
+        "cfg(unknown_key = \"value\")",
+        "cfg(binstall_version_at_least = \"1.x\")",
+        "cfg(target_feature = \"sse2\")",
+    ];
+
+    for selector in selectors {
+        let source = format!(
+            r#"
+[package]
+name = "demo"
+version = "1.2.3"
+
+[package.metadata.binstall.overrides.'{selector}']
+pkg-fmt = "txz"
+"#
+        );
+        let error = CrateManifest::from_toml(&source).expect_err("unsupported cfg must fail");
+
+        assert!(error.to_string().contains(selector), "{error}");
+        assert!(
+            error.to_string().contains("invalid cfg override"),
+            "{error}"
+        );
+    }
 }
 
 #[test]
@@ -334,7 +513,7 @@ bin-dir = "{bin}"
     let manifest = CrateManifest::from_toml(source).expect("manifest parses");
     let target = ArtifactTriple::from_str("aarch64-unknown-linux-gnu").expect("target parses");
     let candidates = manifest
-        .metadata_candidates(&target)
+        .metadata_candidates(&target, &context("1.30.0"))
         .expect("architecture aliases resolve");
 
     assert_eq!(candidates.len(), 2);
@@ -366,7 +545,7 @@ pkg-fmt = "tgz"
     let manifest = CrateManifest::from_toml(source).expect("manifest parses");
     let target = ArtifactTriple::from_str("aarch64-apple-darwin").expect("target parses");
     let candidate = manifest
-        .metadata_candidates(&target)
+        .metadata_candidates(&target, &context("1.30.0"))
         .expect("target template resolves")
         .remove(0);
 
@@ -383,7 +562,7 @@ fn unsupported_template_fields_and_compile_strategy_fail() {
     let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
 
     assert!(matches!(
-        manifest.metadata_candidates(&target),
+        manifest.metadata_candidates(&target, &context("1.30.0")),
         Err(BinstallError::UnknownTemplateVariable { .. })
     ));
     assert!(matches!(
@@ -446,7 +625,7 @@ fn metadata_package_urls_require_https() {
     let target = ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("target parses");
 
     assert!(matches!(
-        manifest.metadata_candidates(&target),
+        manifest.metadata_candidates(&target, &context("1.30.0")),
         Err(BinstallError::InsecureUrl { .. })
     ));
 }

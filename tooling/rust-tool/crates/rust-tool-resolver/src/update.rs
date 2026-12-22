@@ -132,7 +132,15 @@ impl UpdateAssembler {
     ) -> Result<Lockfile, ResolverError> {
         let toolchains = self.toolchains.resolve_all(config).await?;
         let tools = stream::iter(config.tools().iter().map(|(tool_id, tool)| async move {
-            let lock = self.tools.resolve(tool_id, tool, tool.targets()).await?;
+            let lock = self
+                .tools
+                .resolve(
+                    tool_id,
+                    tool,
+                    tool.targets(),
+                    config.binstall_metadata_version(),
+                )
+                .await?;
             Ok::<_, ResolverError>((tool_id.clone(), lock))
         }))
         .buffer_unordered(config.download_concurrency())
@@ -168,7 +176,15 @@ impl UpdateAssembler {
                 .iter()
                 .filter(|(_, tool)| tool.targets().contains(target))
                 .map(|(tool_id, tool)| async move {
-                    let resolved = self.tools.resolve(tool_id, tool, from_ref(target)).await?;
+                    let resolved = self
+                        .tools
+                        .resolve(
+                            tool_id,
+                            tool,
+                            from_ref(target),
+                            config.binstall_metadata_version(),
+                        )
+                        .await?;
                     Ok::<_, ResolverError>((tool_id.clone(), resolved))
                 }),
         )
@@ -217,7 +233,12 @@ impl UpdateAssembler {
             }
             let resolved = self
                 .tools
-                .resolve(filter.tool_id, tool, from_ref(target))
+                .resolve(
+                    filter.tool_id,
+                    tool,
+                    from_ref(target),
+                    config.binstall_metadata_version(),
+                )
                 .await?;
             let previous = current
                 .tools()
@@ -227,7 +248,12 @@ impl UpdateAssembler {
             Self::merge_partial_tool(filter.tool_id, previous, resolved, target)?
         } else {
             self.tools
-                .resolve(filter.tool_id, tool, tool.targets())
+                .resolve(
+                    filter.tool_id,
+                    tool,
+                    tool.targets(),
+                    config.binstall_metadata_version(),
+                )
                 .await?
         };
         let mut tools = current.tools().clone();

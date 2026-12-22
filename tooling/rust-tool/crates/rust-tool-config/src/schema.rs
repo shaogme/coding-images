@@ -107,6 +107,7 @@ pub struct ToolConfig {
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub(crate) struct RawConfig {
     schema_version: u32,
+    binstall_metadata_version: SemverVersion,
     #[serde(default = "default_download_concurrency")]
     download_concurrency: usize,
     supported_hosts: Vec<HostTriple>,
@@ -267,6 +268,10 @@ impl ToolConfig {
 impl RawConfig {
     pub(crate) fn schema_version(&self) -> u32 {
         self.schema_version
+    }
+
+    pub(crate) fn binstall_metadata_version(&self) -> &SemverVersion {
+        &self.binstall_metadata_version
     }
 
     pub(crate) fn download_concurrency(&self) -> usize {

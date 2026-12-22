@@ -9,7 +9,8 @@ const LOCK_FIXTURE: &str = include_str!("../../../fixtures/lock-v4.json");
 const LOCK_V3_FIXTURE: &str = include_str!("../../../fixtures/lock-v3.json");
 
 const CONFIG: &str = r#"
-schema-version = 1
+schema-version = 2
+binstall-metadata-version = "1.30.0"
 supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 [toolchains.stable]
@@ -49,6 +50,22 @@ parser = "semver-token"
 
 fn config() -> Config {
     Config::from_toml(CONFIG).expect("test config is valid")
+}
+
+#[test]
+fn binstall_metadata_version_changes_the_config_digest() {
+    let original = config();
+    let newer = Config::from_toml(&CONFIG.replace(
+        "binstall-metadata-version = \"1.30.0\"",
+        "binstall-metadata-version = \"1.31.0\"",
+    ))
+    .expect("updated metadata version is valid");
+
+    assert_ne!(original.canonical_toml(), newer.canonical_toml());
+    assert_ne!(
+        Lockfile::digest_for_config(&original),
+        Lockfile::digest_for_config(&newer)
+    );
 }
 
 fn fixture_json() -> String {
