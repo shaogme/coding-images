@@ -4,7 +4,7 @@
 [`../rust-tools.toml`](../rust-tools.toml) 和生成的
 [`../rust-tools.lock.json`](../rust-tools.lock.json)，解析上游发布并安装锁文件记录的
 预编译工具。本文描述当前代码与配置的行为；锁文件格式当前为 schema v4，配置格式为
-schema v1。
+schema v2。
 
 ## 工作区结构
 
@@ -30,9 +30,10 @@ schema v1。
 
 | 字段 | 用途 |
 | --- | --- |
-| `schema-version` | 当前必须为 `1`。 |
+| `schema-version` | 当前必须为 `2`。 |
+| `binstall-metadata-version` | rust-tool 解析 crate 的 binstall metadata 时用于求值版本条件的稳定 semver；当前仓库配置为 `1.30.0`。它不代表 rust-tool 会启动或委托给该版本的 `cargo-binstall`。 |
 | `download-concurrency` | 网络解析并发数，范围为 1 到 64，省略时为 10。 |
-| `supported-hosts` | 可安装环境的完整 host triple。当前配置为 x86_64 和 aarch64 GNU/Linux。schema v1 仅支持 Linux，且要求同时声明这两种架构。 |
+| `supported-hosts` | 可安装环境的完整 host triple。当前配置为 x86_64 和 aarch64 GNU/Linux。schema v2 仅支持 Linux，且要求同时声明这两种架构。 |
 | `[toolchains.<id>]` | 声明 `stable` 或 `nightly` channel，以及 `clippy`、`miri`、`rust-src`、`rustfmt` 等扩展组件。当前配置只在 nightly 声明 Miri。 |
 | `[profiles.<id>]` | 声明该 profile 安装哪些 toolchain，以及为这些 toolchain 安装哪些 Rust targets。 |
 | `[tools.<id>]` | 声明工具 provider、版本策略、命令名、所属 profile、可用 artifact targets 和版本探针。 |
@@ -45,6 +46,27 @@ schema v1。
   `true` 也会被拒绝；找不到可用预编译包时更新失败。
 * `rustup-dist`：解析 Rustup 发布的 `rustup-init` bootstrap。此 provider 当前只接受 ID
   `rustup`、仓库 `rust-lang/rustup` 和 `latest-stable`。
+
+配置 schema v2 必须包含 `binstall-metadata-version`。rust-tool 用该值解释 crate
+`Cargo.toml` 中的 `package.metadata.binstall.overrides`，不会从环境变量、网络或已安装的
+`cargo-binstall` 推断它。升级旧配置时，将 `schema-version` 改为 `2` 并填写一个完整、无
+prerelease 或 build metadata 的 semver；缺少该字段的配置会被拒绝。该值参与规范化配置和
+锁文件 `configDigest`。
+
+crate metadata override 支持 target triple 和 `cfg(...)` selector。目标条件包括
+`target_os`、`target_arch`、`target_env`、`target_vendor` 和 `target_family`；版本条件支持
+`binstall_version_at_least = "M.m"` 或 `binstall_version_at_least = "M.m.p"`。两段版本按
+patch 为 `0` 解释，条件在配置的 `binstall-metadata-version` 大于或等于门槛时匹配。版本
+条件可与 target 条件组合在 `all(...)`、`any(...)` 和 `not(...)` 中，例如：
+
+```toml
+[package.metadata.binstall.overrides.'cfg(all(target_os = "linux", binstall_version_at_least = "1.30"))']
+pkg-url = "https://example.invalid/releases/{target}.tar.xz"
+pkg-fmt = "txz"
+```
+
+rust-tool 只实现上述 binstall metadata selector 子集。未知 key、无法解析的版本门槛和其他
+cfg predicate 会带 selector 报错，不会被忽略或按默认匹配。
 
 工具的 `targets` 是归档编译时使用的 artifact triple。Linux 工具可用 `artifact-libc`
 覆盖 host 的 libc，例如在 GNU/Linux host 上选 musl 归档。配置校验会要求每个受支持 host
@@ -285,7 +307,7 @@ workflow 定期运行 resolver tests、在线刷新锁文件并创建更新 PR�
 
 ## 当前实现限制与注意事项
 
-1. 当前仓库配置面向 x86_64/aarch64 GNU/Linux 镜像；配置 schema v1 不支持其他 OS 或架构。个别
+1. 当前仓库配置面向 x86_64/aarch64 GNU/Linux 镜像；配置 schema v2 不支持其他 OS 或架构。个别
    CLI 工具会明确选择 musl artifact，但安装 host 仍是 GNU/Linux。
 2. 所有 Cargo 工具只安装预编译 artifact。当前策略不是通用 Cargo 包管理器，也不负责普通
    Rust 项目依赖、开发者个人 toolchain 或系统工具。

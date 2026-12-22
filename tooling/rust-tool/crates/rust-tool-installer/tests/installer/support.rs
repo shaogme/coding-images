@@ -38,7 +38,8 @@ use tempfile::{TempDir, tempdir};
 use tokio::fs::File as AsyncFile;
 
 const CONFIG_SOURCE: &str = r#"
-schema-version = 1
+schema-version = 2
+binstall-metadata-version = "1.30.0"
 supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 [toolchains.stable]

@@ -281,8 +281,11 @@ mod tests {
     };
 
     use flate2::{Compression, write::GzEncoder};
-    use rust_tool_binstall::{BinaryLocator, CrateManifest, GithubRelease, PackageCandidate};
-    use rust_tool_model::{ArchivePath, ArtifactTriple, CommandId};
+    use rust_tool_binstall::{
+        BinaryLocator, BinstallOverrideSet, BinstallResolutionContext, CrateManifest,
+        GithubRelease, PackageCandidate,
+    };
+    use rust_tool_model::{ArchivePath, ArtifactTriple, CommandId, SemverVersion};
     use tar::{Builder, Header};
     use tempfile::NamedTempFile;
     use zip::{CompressionMethod, write::SimpleFileOptions, write::ZipWriter};
@@ -381,8 +384,12 @@ mod tests {
         .expect("fixture package manifest parses");
         let target =
             ArtifactTriple::from_str("x86_64-unknown-linux-gnu").expect("valid artifact target");
+        let context = BinstallResolutionContext::new(
+            SemverVersion::from_str("1.30.0").expect("metadata version parses"),
+            BinstallOverrideSet::default(),
+        );
         manifest
-            .metadata_candidates_for(&target, &["demo".to_owned()])
+            .metadata_candidates_for(&target, &["demo".to_owned()], &context)
             .expect("ZIP candidate metadata resolves")
             .into_iter()
             .next()

@@ -2,8 +2,8 @@ use std::collections::BTreeMap;
 
 use hex::encode;
 use rust_tool_binstall::{
-    BinaryLocator, BinstallError, BinstallOverrideSet, CrateManifest, GithubRelease,
-    PackageCandidate, QuickInstall,
+    BinaryLocator, BinstallError, BinstallOverrideSet, BinstallResolutionContext, CrateManifest,
+    GithubRelease, PackageCandidate, QuickInstall,
 };
 use rust_tool_config::{ResolutionStrategy, ToolConfig, ToolKind, VersionPolicy};
 use rust_tool_lock::{ToolArtifactLock, ToolLock};
@@ -39,6 +39,14 @@ struct ResolvedArtifact {
     artifact: ToolArtifactLock,
 }
 
+struct CargoArtifactRequest<'a> {
+    tool_id: &'a ToolId,
+    tool: &'a ToolConfig,
+    manifest: &'a CrateManifest,
+    target: &'a ArtifactTriple,
+    binstall_metadata_version: &'a SemverVersion,
+}
+
 impl ToolResolver {
     pub(crate) fn new(source: HttpSource) -> Self {
         Self { source }
@@ -49,6 +57,7 @@ impl ToolResolver {
         tool_id: &ToolId,
         tool: &ToolConfig,
         targets: &[ArtifactTriple],
+        binstall_metadata_version: &SemverVersion,
     ) -> Result<ToolLock, ResolverError> {
         let selected = self.select_version(tool_id, tool).await?;
         let mut crate_manifest = None;
@@ -91,14 +100,15 @@ impl ToolResolver {
         for target in targets {
             let artifact = match tool.kind() {
                 ToolKind::CargoPrebuilt => {
-                    self.resolve_cargo_artifact(
+                    self.resolve_cargo_artifact(CargoArtifactRequest {
                         tool_id,
                         tool,
-                        crate_manifest
+                        manifest: crate_manifest
                             .as_ref()
                             .expect("cargo manifest was loaded before artifact resolution"),
                         target,
-                    )
+                        binstall_metadata_version,
+                    })
                     .await?
                 }
                 ToolKind::GithubRelease => {
@@ -176,11 +186,15 @@ impl ToolResolver {
 
     async fn resolve_cargo_artifact(
         &self,
-        tool_id: &ToolId,
-        tool: &ToolConfig,
-        manifest: &CrateManifest,
-        target: &ArtifactTriple,
+        request: CargoArtifactRequest<'_>,
     ) -> Result<ResolvedArtifact, ResolverError> {
+        let CargoArtifactRequest {
+            tool_id,
+            tool,
+            manifest,
+            target,
+            binstall_metadata_version,
+        } = request;
         let binaries = tool
             .commands()
             .iter()
@@ -193,6 +207,10 @@ impl ToolResolver {
                 value.bin_dir().map(str::to_owned),
             )
         });
+        let context = BinstallResolutionContext::new(
+            binstall_metadata_version.clone(),
+            overrides.unwrap_or_default(),
+        );
         let strategies = tool
             .strategies()
             .expect("validated cargo-prebuilt config has resolution strategies");
@@ -201,14 +219,9 @@ impl ToolResolver {
         for strategy in strategies.iter().copied() {
             let strategy_name = resolution_strategy_name(strategy);
             let result = match strategy {
-                ResolutionStrategy::CrateMetadata => manifest.binstall().candidates_with_overrides(
-                    manifest,
-                    target,
-                    &binaries,
-                    overrides
-                        .as_ref()
-                        .unwrap_or(&BinstallOverrideSet::default()),
-                ),
+                ResolutionStrategy::CrateMetadata => manifest
+                    .binstall()
+                    .candidates_for(manifest, target, &binaries, &context),
                 ResolutionStrategy::QuickInstall => {
                     QuickInstall::candidates_for(manifest, target, &binaries)
                 }

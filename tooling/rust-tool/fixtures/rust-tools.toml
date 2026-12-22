@@ -1,4 +1,5 @@
-schema-version = 1
+schema-version = 2
+binstall-metadata-version = "1.30.0"
 supported-hosts = ["x86_64-unknown-linux-gnu", "aarch64-unknown-linux-gnu"]
 
 [toolchains.stable]

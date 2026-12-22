@@ -6,7 +6,7 @@ use crate::{
     manifest::CrateManifest,
     template::TemplateRenderer,
 };
-use rust_tool_model::{ArtifactTriple, ResolutionSource};
+use rust_tool_model::{ArtifactTriple, ResolutionSource, SemverVersion};
 use serde::{
     Deserialize, Deserializer,
     de::{Error as SerdeDeError, MapAccess, Visitor},
@@ -23,6 +23,12 @@ pub struct BinstallOverrideSet {
     pkg_url: Option<String>,
     pkg_fmt: Option<String>,
     bin_dir: Option<String>,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct BinstallResolutionContext {
+    metadata_version: SemverVersion,
+    configured_overrides: BinstallOverrideSet,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -96,6 +102,23 @@ impl BinstallOverrideSet {
 
     fn has_values(&self) -> bool {
         self.pkg_url.is_some() || self.pkg_fmt.is_some() || self.bin_dir.is_some()
+    }
+}
+
+impl BinstallResolutionContext {
+    pub fn new(metadata_version: SemverVersion, configured_overrides: BinstallOverrideSet) -> Self {
+        Self {
+            metadata_version,
+            configured_overrides,
+        }
+    }
+
+    pub fn metadata_version(&self) -> &SemverVersion {
+        &self.metadata_version
+    }
+
+    fn configured_overrides(&self) -> &BinstallOverrideSet {
+        &self.configured_overrides
     }
 }
 
@@ -187,23 +210,15 @@ impl BinstallMetadata {
         package: &CrateManifest,
         target: &ArtifactTriple,
         binaries: &[String],
-    ) -> Result<Vec<PackageCandidate>, BinstallError> {
-        self.candidates_with_overrides(package, target, binaries, &BinstallOverrideSet::default())
-    }
-
-    pub fn candidates_with_overrides(
-        &self,
-        package: &CrateManifest,
-        target: &ArtifactTriple,
-        binaries: &[String],
-        configured: &BinstallOverrideSet,
+        context: &BinstallResolutionContext,
     ) -> Result<Vec<PackageCandidate>, BinstallError> {
         if binaries.is_empty() {
             return Err(BinstallError::EmptyBinaries {
                 crate_name: package.name().to_owned(),
             });
         }
-        let effective = self.effective_for(target, configured)?;
+        let configured = context.configured_overrides();
+        let effective = self.effective_for(target, context)?;
         let source = if configured.has_values() {
             ResolutionSource::CustomOverride
         } else if effective.pkg_url.is_some() {
@@ -257,12 +272,13 @@ impl BinstallMetadata {
     fn effective_for(
         &self,
         target: &ArtifactTriple,
-        configured: &BinstallOverrideSet,
+        context: &BinstallResolutionContext,
     ) -> Result<EffectiveMetadata, BinstallError> {
         let selected = match self.exact_override(target) {
             Some(selected) => Some(selected),
-            None => self.cfg_override(target)?,
+            None => self.cfg_override(target, context)?,
         };
+        let configured = context.configured_overrides();
         let mut effective = EffectiveMetadata {
             pkg_url: self.pkg_url.clone(),
             pkg_fmt: self.pkg_fmt.clone(),
@@ -300,10 +316,15 @@ impl BinstallMetadata {
     fn cfg_override(
         &self,
         target: &ArtifactTriple,
+        context: &BinstallResolutionContext,
     ) -> Result<Option<&TargetOverride>, BinstallError> {
         for item in &self.overrides {
             if item.selector.starts_with("cfg(")
-                && TemplateRenderer::cfg_matches(&item.selector, target)?
+                && TemplateRenderer::cfg_matches(
+                    &item.selector,
+                    target,
+                    context.metadata_version(),
+                )?
             {
                 return Ok(Some(item));
             }
