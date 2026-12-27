@@ -1,81 +1,81 @@
 {
   "schemaVersion": 4,
   "configDigest": "sha256:09779fede2c48ab8e3f12622b59e78707595f10c364c9bd5bad5c6ea3d716541",
-  "generatedAt": "2026-12-24T20:27:23Z",
+  "generatedAt": "2026-12-27T04:24:52Z",
   "hostTargets": [
     "aarch64-unknown-linux-gnu",
     "x86_64-unknown-linux-gnu"
   ],
   "toolchains": {
     "nightly": {
-      "version": "nightly-2026-12-24",
+      "version": "nightly-2026-12-27",
       "compilerVersion": "1.103.0-nightly",
       "manifest": {
-        "url": "https://static.rust-lang.org/dist/2026-12-24/channel-rust-nightly.toml",
-        "sha256": "007a6366ddd0e0e2a40f42b5334b23aa083124aa250451ca087bbc8affedae7c"
+        "url": "https://static.rust-lang.org/dist/2026-12-27/channel-rust-nightly.toml",
+        "sha256": "44551493b14aa432b4c217418b3042dd2cd6b03b7001f3715c947e9dfa19df0d"
       },
       "hosts": {
         "aarch64-unknown-linux-gnu": {
           "components": {
             "cargo": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/cargo-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "f828550d6e149b774cf4cd363043dccd4a09a9ce4a48a85797aa0afdc1088894"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/cargo-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "c2e98c37d1e260c70f19015a4e8c7d81f82ecf0542fb7e110392da2055cfda32"
             },
             "clippy": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/clippy-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "0f94c5af53538b07f3aac0a6dc91f8c8ec0af3bdab4256b73ced6c09a34d9287"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/clippy-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "8c5756d37c291a174973f0c0ee818d6ac2139b43b4b55c81b156884199f06bc9"
             },
             "miri": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/miri-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "ecc1088e9c873bbad9fdedd3af3efa28c4472f92194059c1056675e7ddf8082f"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/miri-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "1b11edb942bdeee23e77105cb42057125436cbd8308f3caebd9f662ee9dfbd73"
             },
             "rust-src": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rust-src-nightly.tar.xz",
-              "sha256": "0d22c2120d28734b4547903893b22c35bf8db6995e4147ee6f6022f983d8164e"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rust-src-nightly.tar.xz",
+              "sha256": "61c1adb1c7e47eddf239a37709491b4cb89fdb64875964034f0323827dba32fb"
             },
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "b8d301ce8618511415da09b8d4edd73c885c029de1032b96d957d021e71e6805"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rust-std-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "1b0023b2dc3e441d08513f807c2d73647c27138d9e73cef1636285333e64b061"
             },
             "rustc": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rustc-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "ea67bbc3cdd32245e1a2f4763797d14a4d935a40e3164b2dde85b4209d67619c"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rustc-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "fa54fb5fd79a6c0eaa7f76404983e550a2a32215eb5d906fc5e6c4a7b554fcf1"
             },
             "rustfmt": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rustfmt-nightly-aarch64-unknown-linux-gnu.tar.xz",
-              "sha256": "2b9c39f328a8c12164f3daf5ca6de69d928370bffc7d99e4104d63f214ff690a"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rustfmt-nightly-aarch64-unknown-linux-gnu.tar.xz",
+              "sha256": "2e237b0a8b54dfa472b94f86a773aa4eaf29e952afa811fd36a956e61e979417"
             }
           }
         },
         "x86_64-unknown-linux-gnu": {
           "components": {
             "cargo": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "7a748c7e1adca7df5140384cc9a3dadda97c70bda8b7a3460a1af149e6b2f7ad"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/cargo-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "5cdc398d1e6b3c3750bebd9a694cadc1f04928264c35584f1ed10484301605b4"
             },
             "clippy": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/clippy-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "5a0d3df6e922413474f4865c440d43cba5cccac35b6c155bfb2760c7a5dca12b"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/clippy-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "108258cc8a716e4339a0e7ec24219ab8cc088b385b20c69141c5389727d6032c"
             },
             "miri": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/miri-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "08e805a0e58f12014fdcedc537a1fb43c8bd88c4dd8fdef0d1dff49c0c9fe0bd"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/miri-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "e1eb035075a543292e8d4230b9e0a92bfb55df321b69def25b11a3faa485a188"
             },
             "rust-src": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rust-src-nightly.tar.xz",
-              "sha256": "0d22c2120d28734b4547903893b22c35bf8db6995e4147ee6f6022f983d8164e"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rust-src-nightly.tar.xz",
+              "sha256": "61c1adb1c7e47eddf239a37709491b4cb89fdb64875964034f0323827dba32fb"
             },
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "76dda18cbc5e66b7ffa0d88bd66fd2b1d03e81b17b01bf439f61fa42da8e1396"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rust-std-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "b210bfe32b737eb5c38d919de0bbd4530b72ef1621ae1012c496ff3d0f6a88da"
             },
             "rustc": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "f51273e4fd6132be007866c5cbd1ec85233f5303c555ee7f77cad72cfef3c123"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rustc-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "6636030d08f1c55ba696bb74e2bf7b466d7413aae1681dcadb67de9dd0ad2339"
             },
             "rustfmt": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz",
-              "sha256": "8f0e2d427a060d3dd902df36d5b0c17d2da3640ab87120b5aef2bac65e8d5317"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rustfmt-nightly-x86_64-unknown-linux-gnu.tar.xz",
+              "sha256": "5bbcd04afacbebd099d0a3d92a469c6728a7ded0756edb80fbffd8b43b002b75"
             }
           }
         }
@@ -84,8 +84,8 @@
         "wasm32-unknown-unknown": {
           "components": {
             "rust-std": {
-              "url": "https://static.rust-lang.org/dist/2026-12-24/rust-std-nightly-wasm32-unknown-unknown.tar.xz",
-              "sha256": "5d43b42770245a5e794edcb71af7be9446bb4e1348eb0c415e9d6d4fe8eb2bb9"
+              "url": "https://static.rust-lang.org/dist/2026-12-27/rust-std-nightly-wasm32-unknown-unknown.tar.xz",
+              "sha256": "311d24b3dc2ee4610244025e7787c1fe9a2115e46d4087fe786c409bd87f5aae"
             }
           }
         }
@@ -621,31 +621,31 @@
       }
     },
     "wasm-bindgen-cli": {
-      "version": "0.2.130",
+      "version": "0.2.131",
       "provider": "cargo-prebuilt",
       "crate": "wasm-bindgen-cli",
-      "crateChecksum": "c37f6904387d19a319525c74af274c73912f3871c35555aa49f3ea64ebb2fc7a",
+      "crateChecksum": "cc6df67c66b7f5a9a0194f1568fae92b9f74c6e405e2da12c083616d4f13a6fc",
       "artifacts": {
         "aarch64-unknown-linux-musl": {
-          "version": "0.2.130",
-          "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "99ffc93ce80081b91632e2b539b782821a8f3439ab0fddc645287462b2f55d3d",
+          "version": "0.2.131",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/wasm-bindgen-0.2.131-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "7fee020e871fe4dc66dbda572e7a12f3d7d8178e026f7f287802d0c44daf5b42",
           "format": "tar.gz",
           "resolution": "custom-override",
           "binaries": {
-            "wasm-bindgen": "wasm-bindgen-0.2.130-aarch64-unknown-linux-musl/wasm-bindgen",
-            "wasm-bindgen-test-runner": "wasm-bindgen-0.2.130-aarch64-unknown-linux-musl/wasm-bindgen-test-runner"
+            "wasm-bindgen": "wasm-bindgen-0.2.131-aarch64-unknown-linux-musl/wasm-bindgen",
+            "wasm-bindgen-test-runner": "wasm-bindgen-0.2.131-aarch64-unknown-linux-musl/wasm-bindgen-test-runner"
           }
         },
         "x86_64-unknown-linux-musl": {
-          "version": "0.2.130",
-          "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.130/wasm-bindgen-0.2.130-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "9687f3bb551b9f66f37ed32a40d7913a00f7962db653054e56857bc306c3227f",
+          "version": "0.2.131",
+          "url": "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/0.2.131/wasm-bindgen-0.2.131-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "98086fb6ceb07d67906c476c7d1ea86fa1a0c6b8ccf5d1023acdaf7088fec862",
           "format": "tar.gz",
           "resolution": "custom-override",
           "binaries": {
-            "wasm-bindgen": "wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen",
-            "wasm-bindgen-test-runner": "wasm-bindgen-0.2.130-x86_64-unknown-linux-musl/wasm-bindgen-test-runner"
+            "wasm-bindgen": "wasm-bindgen-0.2.131-x86_64-unknown-linux-musl/wasm-bindgen",
+            "wasm-bindgen-test-runner": "wasm-bindgen-0.2.131-x86_64-unknown-linux-musl/wasm-bindgen-test-runner"
           }
         }
       }
